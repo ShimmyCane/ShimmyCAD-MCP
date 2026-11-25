@@ -1,0 +1,83 @@
+# Keep private things out of the repository. Check "git status" before every commit.
+
+# Claude Code: personal settings, permissions and working skills. The public skills are in skills/.
+.claude/
+CLAUDE.local.md
+.mcp.json
+
+# Secrets and local config
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.token
+bridge.json
+bridge.token
+secrets.json
+local.settings.json
+claude_desktop_config.json
+
+# Drawings and client data (test files stay local)
+*.dwg
+*.dwl
+*.dwl2
+*.bak
+*.sv$
+*.dst
+*.dxf
+test_drawings/
+client_data/
+samples_private/
+
+# Images and PDFs: ignored unless listed as a published file below.
+# They can carry hidden names and paths.
+*.pdf
+*.png
+*.jpg
+*.jpeg
+
+# Build and runtime output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+logs/
+*.log
+*.lnk
+*.tmp.pdf
+ErrorReports/
+Thumbs.db
+desktop.ini
+.DS_Store
+@eaDir/
+
+# Live-run outputs: contain local paths and test drawings
+Test/
+delete/
+
+# Template: local working drawings stay out of git. AutoCAD stores the Windows user name inside a DWG.
+# The one exception is the published guide PDF, which index.html previews.
+# (This must be "Template/*", not "Template/", or git cannot re-include the PDF.)
+Template/*
+!Template/MCP Guide - Latest.pdf
+
+# Other published files (each one was checked for personal details)
+!assets/guide/*.png
+!tests/fixtures/*.pdf
+!tests/fixtures/*.png
+
+# Archive folders are never kept, at any depth. Keep this last, so that it wins over the rules above.
+archive/
+Archive/

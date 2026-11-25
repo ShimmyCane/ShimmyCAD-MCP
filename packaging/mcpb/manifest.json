@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.4",
+  "name": "shimmycad-mcp",
+  "display_name": "ShimmyCAD MCP",
+  "version": "0.0.0",
+  "description": "Lets Claude draw and edit in AutoCAD 2026 or 2027. A companion for drafters. Experimental: work on copies.",
+  "author": { "name": "ShimmyCAD MCP contributors" },
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "server/run.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "server/run.py"],
+      "env": { "SHIMMY_ALLOWED_ROOTS": "${user_config.drawing_folder}" }
+    }
+  },
+  "user_config": {
+    "drawing_folder": {
+      "type": "directory",
+      "title": "Drawing folder (optional)",
+      "description": "Claude may open and save drawings in this folder without asking for the extra outside-folder confirmation. Choose a folder of test or working copies.",
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32"],
+    "runtimes": { "python": ">=3.10" }
+  }
+}

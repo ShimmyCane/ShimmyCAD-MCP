@@ -1,0 +1,281 @@
+[
+ {
+  "name": "0",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "SHIMMY_PROBE",
+  "color_index": 2,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_BORDER",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 50,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_TEXT",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 13,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_DRAW",
+  "color_index": 3,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_HATCH",
+  "color_index": 5,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 13,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_MARKUP",
+  "color_index": 1,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_FROZEN",
+  "color_index": 4,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_CONTINUOUS",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 35,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_DASHED",
+  "color_index": 1,
+  "linetype": "DASHED",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_CENTER",
+  "color_index": 5,
+  "linetype": "CENTER",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_HIDDEN",
+  "color_index": 3,
+  "linetype": "HIDDEN",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_PHANTOM",
+  "color_index": 6,
+  "linetype": "PHANTOM",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "LT_DASHDOT",
+  "color_index": 2,
+  "linetype": "DASHDOT",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "SHIMMY_SHEET_FRAME",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 50,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "SHIMMY_SHEET_TEXT",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "SHIMMY_SHEET_OUTLINE",
+  "color_index": 8,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "Defpoints",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-TEXT-GUIDE-GREEN",
+  "color_index": 90,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-TEXT-GUIDE-RED",
+  "color_index": 10,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-TEXT-GUIDE",
+  "color_index": 4,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-TEXT-GUIDE-GRAY",
+  "color_index": 253,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-CELL-BORDER",
+  "color_index": 4,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-CELL-BORDER-NPLT",
+  "color_index": 2,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-AI-NOTE-BAD",
+  "color_index": 6,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_LW_013",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 13,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_LW_025",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 25,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_LW_035",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 35,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_LW_050",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 50,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "GUIDE_LW_070",
+  "color_index": 7,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": 70,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ },
+ {
+  "name": "G-TEXT-GUIDE-ORANGE",
+  "color_index": 30,
+  "linetype": "Continuous",
+  "lineweight_hundredths_mm": -3,
+  "on": true,
+  "frozen": false,
+  "locked": false
+ }
+]

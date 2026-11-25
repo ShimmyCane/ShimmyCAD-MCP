@@ -1,0 +1,8 @@
+[project]
+name = "shimmycad-mcp-bundle"
+version = "0.0.0"
+description = "ShimmyCAD MCP server, as installed by Claude Desktop."
+requires-python = ">=3.10"
+# Downloaded by uv on first run; not included in the bundle. The upper limit avoids a future breaking release.
+# pymupdf joins the MCP Guide sheets into one PDF. It is under AGPL or a commercial license.
+dependencies = ["mcp>=2,<3", "pymupdf>=1.24"]

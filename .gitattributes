@@ -1,0 +1,10 @@
+* text=auto
+
+# Windows batch files need Windows line endings: labels can fail with Unix ones.
+*.bat text eol=crlf
+
+*.dwg binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.zip binary

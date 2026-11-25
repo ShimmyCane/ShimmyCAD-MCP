@@ -1,0 +1,19 @@
+[
+  {"name": "ping", "method": "ping", "params": {}},
+  {"name": "status: version and open drawing", "method": "get_status", "params": {}},
+  {"name": "diagnose: plugin build and module map", "method": "diagnose", "params": {}},
+  {"name": "list layers", "method": "list_layers", "params": {}},
+  {"name": "create probe layer", "method": "create_layer", "params": {"name": "SHIMMY_PROBE", "color_index": 4}},
+  {"name": "duplicate layer fails", "method": "create_layer", "params": {"name": "0"}, "expect_error": "already_exists"},
+  {"name": "set layer colour", "method": "set_layer", "params": {"name": "SHIMMY_PROBE", "color_index": 2}},
+  {"name": "set missing layer fails", "method": "set_layer", "params": {"name": "NO_SUCH_LAYER", "color_index": 2}, "expect_error": "not_found"},
+  {"name": "line on probe layer", "method": "add_line", "params": {"start": [0, 0], "end": [5, 5], "layer": "SHIMMY_PROBE"}},
+  {"name": "line with bad point fails", "method": "add_line", "params": {"start": [1], "end": [2, 2]}, "expect_error": "bad_request"},
+  {"name": "circle on probe layer", "method": "add_circle", "params": {"center": [10, 10], "radius": 2, "layer": "SHIMMY_PROBE"}},
+  {"name": "polyline on probe layer", "method": "add_polyline", "params": {"vertices": [[0, 8], [4, 8], [4, 12]], "layer": "SHIMMY_PROBE"}},
+  {"name": "count lines", "method": "count_entities", "params": {"entity_type": "line"}},
+  {"name": "list entities on probe layer", "method": "list_entities", "params": {"layer": "SHIMMY_PROBE", "limit": 20}},
+  {"name": "extents", "method": "get_extents", "params": {}},
+  {"name": "geometry with coordinates", "method": "get_geometry", "params": {"space": "model", "limit": 50}},
+  {"name": "unknown method fails", "method": "no_such_method", "params": {}, "expect_error": "unknown_method"}
+]

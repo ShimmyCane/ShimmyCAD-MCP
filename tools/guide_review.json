@@ -1,0 +1,30 @@
+{
+  "_about": "Status review for the MCP guide. Set after a build and a render check, not before. LIVE = checked on the render and as expected. REVIEW = drawn, not yet checked on the render. PROBLEMATIC = checked and not as expected (see note). Cells not listed stay BUILT.",
+  "reviewed_on_build": "V2.29",
+  "cells": {
+    "4": "REVIEW",
+    "5": "LIVE",
+    "15": "LIVE",
+    "19": "LIVE",
+    "20": "LIVE",
+    "25": "LIVE",
+    "26": "LIVE",
+    "34": "LIVE",
+    "35": "LIVE",
+    "36": "LIVE",
+    "55": "LIVE",
+    "56": "LIVE",
+    "57": "LIVE",
+    "58": "LIVE",
+    "59": "LIVE",
+    "60": "LIVE",
+    "61": "LIVE",
+    "62": "LIVE",
+    "63": "LIVE"
+  },
+  "notes": {
+    "4": "Version list moved up 2 in in the builder (V2.30). Check on the render.",
+    "35": "Picture scaled and moved on the reviewed drawing. The builder's size and position still need the reviewed values (to adopt them).",
+    "55": "Arc sample reviewed: inside the no-plot frame."
+  }
+}
