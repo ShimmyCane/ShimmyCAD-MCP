@@ -79,7 +79,7 @@ namespace ShimmyBridge
                 ["acad_version"] = AcApp.Version.ToString(),
                 ["open_documents"] = docs.Count,
                 ["active_document"] = activeName,
-                ["last_save_as_path"] = _lastSavePath,
+                ["last_save_as_path"] = AcApp.DocumentManager.MdiActiveDocument is { } active ? BridgeSavePath(active) : null,
                 ["log_file"] = Log.LogPath,
                 ["log_min_level"] = Log.MinLevel.ToString(),
                 ["connection_file"] = BridgeHost.Server.InfoPath,

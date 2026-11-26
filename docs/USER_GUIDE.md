@@ -15,19 +15,23 @@ You do not need a Claude store, Git or any programming tools.
 
 ## Install
 
-Download the zip file from the download section, then:
+Follow the [Quick start](../README.md#2-quick-start). The how-to page shows the same steps.
 
-1. **Unzip it.** Right-click the zip and choose **Extract All**. Do not run files from inside the zip.
+To test the connection (step 7): in Claude, run **`/mcp-check`**. Or ask: ***"Can you see ShimmyCAD MCP and AutoCAD via ShimmyBridge?"*** Claude should tell you your AutoCAD version and the open drawing.
+
+### Optional: load the plugin automatically
+
+This installer replaces the `NETLOAD` step. You still type `SHIMMYSTART` each time you open AutoCAD.
+
+1. **Unzip** the download. Do not run files from inside the zip.
 2. **Close AutoCAD.** Save your work first.
 3. Double-click **`1 Install AutoCAD plugin.bat`**. Windows may warn about a downloaded script. Continue only if you got the file from the official project.
-4. Double-click **`2 ShimmyCAD.mcpb`**. Claude Desktop opens an install window. Review it and choose **Install**. If double-clicking does nothing, open Claude Desktop, go to **Settings > Extensions > Advanced settings > Install Extension**, and pick the file.
-5. Optional: in that window, choose a **drawing folder** that holds test copies or working copies.
-6. **Open AutoCAD.** If it warns that the plugin is not signed, load it only if you got the download from the official project.
-7. In AutoCAD, type **`SHIMMYSTART`**.
+4. **Open AutoCAD.** If it warns that the plugin is not signed, load it only if you got the download from the official project.
+5. In AutoCAD, type **`SHIMMYSTART`**.
 
-You install once. After that, each session is: open AutoCAD, type `SHIMMYSTART`, and talk to Claude.
+The `.mcpb` install window also lets you choose a **drawing folder** that holds test copies or working copies. This is optional.
 
-> This installer is new. It has not yet been tried from start to finish on a clean PC, inside Claude Desktop or with AutoCAD's automatic loading.
+> This installer is new. It has not yet been tried from start to finish on a clean PC or with AutoCAD's automatic loading.
 
 ## Test it
 

@@ -1,4 +1,4 @@
-"""Shimmy ACAD2027 MCP server (stdio).
+"""ShimmyCAD MCP server (stdio).
 
 Tools: connection, files, layers, lines, polylines, queries (v0.1); layouts, viewports, markups, geometry,
 PDF output and diagnostics (added 2026-11-23).
@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import inspect
 import json
 import logging
+import ntpath
 import sys
 import time
 from datetime import date as date_type
@@ -25,12 +27,25 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, log as shimmy_log, policy
+from . import __version__, log as shimmy_log, policy, projects
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
 
-mcp = MCPServer("shimmy-acad2027")
+INSTRUCTIONS = """Project folders. Each chat works inside its own project folder.
+Before the first action in a chat that changes a drawing or uses a file:
+1. Call acad_project_status.
+2. If no main folder is set, ask the user where project folders should go, then call acad_set_projects_folder with
+   confirm=true. It is remembered.
+3. Ask the user what to call this chat's project. Offer the default name; they may use their own convention. To
+   continue an earlier project, call acad_start_project with its name and resume=true.
+4. Pass the project_id from acad_start_project to every tool that has that parameter. Never use another chat's ID.
+Drawings may be changed only when they sit in the project folder. A new drawing: save it there first with
+acad_save_as. A drawing from elsewhere: after the user agrees, open it (confirm_outside_root=true), save a copy into
+the project with acad_save_as, close it without saving, and open the copy.
+Use confirm_outside_root or confirm_outside_drawing only after the user agrees to that exact file."""
+
+mcp = MCPServer("shimmycad-mcp", instructions=INSTRUCTIONS)
 _bridge = BridgeClient()
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -85,13 +100,89 @@ def _explained(func: F) -> F:
     return wrapper  # type: ignore[return-value]
 
 
+# Tools that need no project: they change no drawing and use no file the caller names.
+NO_PROJECT_NEEDED = frozenset({
+    "acad_ping", "acad_status", "acad_diagnostics", "acad_list_open_drawings", "acad_list_layers",
+    "acad_list_layouts", "acad_layout_info", "acad_get_page_setup", "acad_count_entities", "acad_list_entities",
+    "acad_get_extents", "acad_get_geometry", "acad_entity_extents", "acad_list_blocks", "acad_list_library",
+    "acad_list_images", "acad_get_attributes", "acad_quick_select", "acad_select_by_properties", "acad_deselect",
+    "acad_query_properties", "acad_mcp_guide_status", "acad_project_status", "acad_set_projects_folder",
+    "acad_start_project", "acad_rename_project",
+})
+# Tools that need a project but not an active drawing inside it: they make, open, switch or save drawings (with their
+# own folder checks), or do not touch the active drawing.
+NEEDS_PROJECT_ONLY = frozenset({
+    "acad_new_drawing", "acad_open", "acad_activate_drawing", "acad_save", "acad_save_as", "acad_close",
+    "acad_list_file_blocks", "acad_build_mcp_guide", "acad_make_guide",
+})
+# Every other tool, including any added later, may change the active drawing, which must then be in the project.
+
+
+def _drawing_outside(folder: Path) -> str | None:
+    """Why the active drawing may not be changed from this project, or None if it may."""
+    status = _call("get_status")
+    active = status.get("active_document") or ""
+    if "save_target" in status:
+        target = status["save_target"]
+    else:  # an older plugin: trust only a drawing's own file
+        own = status.get("active_path") or ""
+        target = own if ntpath.basename(own).lower() == ntpath.basename(active).lower() else None
+    if ntpath.isabs(active) and not policy.is_inside(Path(active), folder):
+        # AutoCAD's own Save would write that file, even after a copy was saved into the project.
+        return f"The active drawing is the file '{active}', outside this chat's project folder '{folder}'."
+    if not target or not policy.is_inside(Path(target), folder):
+        return f"The active drawing '{active}' is not saved in this chat's project folder '{folder}'."
+    return None
+
+
+def _in_project(func: F) -> F:
+    """What an MCP client calls: the tool, limited to the calling chat's project folder."""
+    name = func.__name__
+    if name in NO_PROJECT_NEEDED:
+        return func
+    edits_drawing = name not in NEEDS_PROJECT_ONLY
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, project_id: str = "", **kwargs: Any) -> Any:
+        confirmed = kwargs.pop("confirm_outside_drawing", False)
+        folder = projects.folder_for(project_id)
+        token = policy.set_chat_project(folder)
+        try:
+            if edits_drawing and confirmed is not True:
+                reason = _drawing_outside(folder)
+                if reason:
+                    raise policy.PolicyError(
+                        "outside_project",
+                        f"Nothing was changed. {reason} Save it there with acad_save_as (for a drawing from elsewhere, "
+                        "then close it and open the copy), or ask the user, then retry with confirm_outside_drawing=true.")
+            return func(*args, **kwargs)
+        finally:
+            policy.reset_chat_project(token)
+
+    signature = inspect.signature(func, eval_str=True)
+    extra = [inspect.Parameter("project_id", inspect.Parameter.KEYWORD_ONLY, default="", annotation=str)]
+    if edits_drawing:
+        extra.append(inspect.Parameter("confirm_outside_drawing", inspect.Parameter.KEYWORD_ONLY, default=False,
+                                       annotation=bool))
+    wrapper.__signature__ = signature.replace(parameters=[*signature.parameters.values(), *extra])  # type: ignore[attr-defined]
+    wrapper.__annotations__ = {**{p.name: p.annotation for p in wrapper.__signature__.parameters.values()},  # type: ignore[attr-defined]
+                               "return": signature.return_annotation}
+    note = "\n\nproject_id: this chat's ID from acad_start_project."
+    if edits_drawing:
+        note += (" The active drawing must be in the project folder; confirm_outside_drawing=true only after the user "
+                 "agrees to change a drawing outside it.")
+    wrapper.__doc__ = (func.__doc__ or "").rstrip() + note
+    return wrapper  # type: ignore[return-value]
+
+
 def tool() -> Callable[[F], F]:
-    """Registers a tool with the MCP server, wrapped in tracing. Direct Python callers get the original exceptions."""
+    """Registers a tool with the MCP server, wrapped in tracing. Calls from an MCP client are also held to the chat's
+    project folder. Direct Python callers (tests, the guide builder) are not, and get the original exceptions."""
 
     def decorator(func: F) -> F:
         TOOL_DOCS[func.__name__] = func.__doc__ or ""
         traced = _traced(func)
-        mcp.tool()(_explained(traced))
+        mcp.tool()(_explained(_in_project(traced)))
         return traced
 
     return decorator
@@ -153,6 +244,51 @@ def acad_diagnostics(log_lines: int = 60) -> dict[str, Any]:
     return {"server": server_side, "plugin": plugin_side}
 
 
+# ---------- Project folders (one per chat) ----------
+
+@tool()
+def acad_project_status() -> dict[str, Any]:
+    """Call this before a chat's first change or file action. Reports the remembered main project folder, the default
+    name for a new project, and the names of existing projects. Changes nothing.
+    """
+    return projects.status()
+
+
+@tool()
+def acad_set_projects_folder(path: str, confirm: bool = False) -> dict[str, Any]:
+    """Set the main folder that project folders go in. It is remembered. Ask the user for the path first: confirm=true
+    means the user chose this exact folder. The folder may be new if the folder holding it exists.
+    """
+    if not confirm:
+        raise RuntimeError("Ask the user where project folders should go, then retry with that path and confirm=true.")
+    return {"main_folder": str(projects.set_main_folder(path))}
+
+
+@tool()
+def acad_start_project(name: str | None = None, resume: bool = False) -> dict[str, Any]:
+    """Make this chat's project folder inside the main folder, and return its project_id. Ask the user for a name
+    first and offer the default (Project_YYMMDD); any naming convention that makes a valid folder name is fine.
+    Leave name empty for the default; a second one the same day becomes Project_YYMMDD_02. To continue an earlier
+    project, when the user asks to, give its name with resume=true.
+    """
+    return projects.start(name, resume)
+
+
+@tool()
+def acad_rename_project(project_id: str, new_name: str, confirm: bool = False) -> dict[str, Any]:
+    """Rename this chat's project folder to the user's own convention. Ask first, then pass confirm=true. Close any
+    drawing from the project before renaming. The project_id stays the same; file paths change.
+    """
+    if not confirm:
+        raise RuntimeError("Renaming changes the paths of every file in the project. Ask the user, then retry with confirm=true.")
+    open_files: list[str] = []
+    try:
+        open_files = [d.get("file") or d.get("name") or "" for d in _call("list_open_drawings").get("documents", [])]
+    except RuntimeError as exc:
+        log.info("rename: AutoCAD not connected (%s)", exc)
+    return projects.rename(project_id, new_name, open_files)
+
+
 # ---------- Files ----------
 
 @tool()
@@ -165,11 +301,41 @@ def acad_open(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
     return _call("open_drawing", {"path": str(checked)})
 
 
+def _check_save_target(confirm_outside_root: bool) -> None:
+    """Apply the folder rules to the file that Save would overwrite, before the plugin writes it."""
+    status = _call("get_status")
+    if "save_target" in status:
+        target = status["save_target"]
+    else:
+        # An older plugin keeps one save path for all drawings, and could write this drawing over another one.
+        shared = status.get("last_save_as_path")
+        own = status.get("active_path")
+        active = status.get("active_document") or ""
+        if shared and ntpath.basename(shared).lower() != ntpath.basename(active).lower():
+            raise RuntimeError(
+                f"Not saved. The loaded AutoCAD plugin is out of date and would write the active drawing '{active}' "
+                f"over '{shared}'. Use acad_save_as with the intended path, or save in AutoCAD itself. Update "
+                "ShimmyBridge.dll to fix this."
+            )
+        target = shared or own
+    if not target or not target.lower().endswith(".dwg"):
+        return  # no .dwg path yet: the plugin refuses and says to use save_as
+    try:
+        policy.check_dwg_path(target, must_exist=False, confirm_outside_root=confirm_outside_root)
+    except policy.PolicyError as exc:
+        if exc.code != "outside_allowed_folders":
+            raise
+        raise policy.PolicyError(exc.code, f"Save would overwrite '{target}'. {exc.message}") from exc
+
+
 @tool()
-def acad_save() -> dict[str, Any]:
-    """Save the active drawing. Uses the path from the last acad_save_as, or the drawing's own .dwg path.
+def acad_save(confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Save the active drawing over its own file (or the path of its last acad_save_as).
     Refuses if the drawing has no .dwg path yet (use acad_save_as).
+
+    If that file is outside the allowed folders, ask the user first, then pass confirm_outside_root=true.
     """
+    _check_save_target(confirm_outside_root)
     return _call("save_drawing")
 
 
@@ -184,16 +350,19 @@ def acad_save_as(path: str, confirm_outside_root: bool = False) -> dict[str, Any
 
 
 @tool()
-def acad_close(save: bool = False, confirm: bool = False) -> dict[str, Any]:
+def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: bool = False) -> dict[str, Any]:
     """Close the active drawing. Closing without saving discards changes, so it needs confirm=true.
 
-    Ask the user before passing confirm=true.
+    Ask the user before passing confirm=true. With save=true, a file outside the allowed folders also needs
+    confirm_outside_root=true; ask the user first.
     """
     if not save and not confirm:
         raise RuntimeError(
             "Closing without saving discards changes. Ask the user, then retry with confirm=true "
             "(or save=true)."
         )
+    if save:
+        _check_save_target(confirm_outside_root)
     return _call("close_drawing", {"save": save})
 
 
@@ -822,8 +991,7 @@ def acad_attach_xref(path: str, point: list[float], name: str | None = None, lay
     if not isinstance(path, str) or not path.lower().endswith(".dwg"):
         raise policy.PolicyError("bad_request", "The xref path must be a .dwg file.")
     resolved = Path(path).resolve()
-    project_root = Path(__file__).resolve().parents[2]
-    if not resolved.is_relative_to(project_root) and not confirm_outside_root:
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
         raise RuntimeError("The xref file is outside the project folder. Ask the user, then retry with confirm_outside_root=true.")
     params: dict[str, Any] = {"path": str(resolved), "point": policy.validate_point(point, "point")}
     if name is not None:
@@ -913,7 +1081,8 @@ def acad_fillet_polyline_corner(handle: str, vertex_index: int, radius: float) -
 def acad_add_associative_hatch(boundary_handle: str, pattern: str = "SOLID", scale: float = 1.0,
                                angle_deg: float = 0.0, layer: str | None = None,
                                island_handles: list[str] | None = None) -> dict[str, Any]:
-    """Hatch a closed boundary with an associative hatch: the hatch follows its boundary when the boundary moves.
+    """Hatch a closed boundary with an associative hatch. After moving the boundary, run acad_refresh_hatch: in live
+    tests the hatch did not follow by itself.
     pattern: SOLID or an AutoCAD pattern name such as ANSI31.
     island_handles: optional closed boundaries inside the outer one that stay unhatched (islands).
     """
@@ -984,8 +1153,7 @@ def acad_attach_image(path: str, point: list[float], width_in: float, layer: str
     if not isinstance(path, str) or Path(path).suffix.lower() not in (".png", ".jpg", ".jpeg"):
         raise policy.PolicyError("bad_request", "The image must be a .png, .jpg or .jpeg file.")
     resolved = Path(path).resolve()
-    project_root = Path(__file__).resolve().parents[2]
-    if not resolved.is_relative_to(project_root) and not confirm_outside_root:
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
         raise RuntimeError("The image is outside the project folder. Ask the user, then retry with confirm_outside_root=true.")
     params: dict[str, Any] = {"path": str(resolved), "point": policy.validate_point(point, "point"),
                               "width_in": policy.validate_number(width_in, "width_in", 1e-3, 1000.0)}
@@ -1005,8 +1173,7 @@ def acad_attach_pdf(path: str, point: list[float], width_in: float, layer: str |
     if not isinstance(path, str) or Path(path).suffix.lower() != ".pdf":
         raise policy.PolicyError("bad_request", "The underlay must be a .pdf file.")
     resolved = Path(path).resolve()
-    project_root = Path(__file__).resolve().parents[2]
-    if not resolved.is_relative_to(project_root) and not confirm_outside_root:
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
         raise RuntimeError("The PDF is outside the project folder. Ask the user, then retry with confirm_outside_root=true.")
     params: dict[str, Any] = {"path": str(resolved), "point": policy.validate_point(point, "point"),
                               "width_in": policy.validate_number(width_in, "width_in", 1e-3, 1000.0)}
@@ -1417,7 +1584,7 @@ def acad_add_title_block(
 def acad_build_capability_demo(
     layout: str = "MCP_GUIDE",
     sheet_number: str = "G",
-    project: str = "ACAD2027 MCP",
+    project: str = "ShimmyCAD MCP",
     date: str | None = None,
     save_dwg: str | None = None,
     plot_pdf: str | None = None,
@@ -1508,13 +1675,13 @@ def acad_layout_info(name: str) -> dict[str, Any]:
 def acad_make_guide(label: str) -> dict[str, Any]:
     """Make the MCP Guide PDF: every tool, what it does, and what has been checked live.
 
-    label: the next unused version, like V1.08. Written to Test/261123/MCP_Guide_<label>.pdf. Refuses to
-    overwrite an existing label. Does not touch AutoCAD.
+    label: the next unused version, like V1.08. Written as MCP_Guide_<label>.pdf in this chat's project folder (from
+    Python: Test/261123). Refuses to overwrite an existing label. Does not touch AutoCAD.
     """
     from . import guide
 
     rows = [(name, doc.strip().splitlines()[0] if doc and doc.strip() else "") for name, doc in TOOL_DOCS.items()]
-    out = guide.write_guide(label, rows, policy.project_root() / "Test" / "261123")
+    out = guide.write_guide(label, rows, policy.chat_project() or policy.project_root() / "Test" / "261123")
     return {"path": str(out), "tools": len(rows)}
 
 
@@ -1662,6 +1829,9 @@ def acad_export_sheet_pdf(
             log.warning("sheet: layout '%s' not drawn, sheet has no layout page: %s", layout, exc)
     results = None
     if results_json:
+        if not policy.is_allowed(Path(results_json)) and not confirm_outside_root:
+            raise policy.PolicyError("outside_allowed_folders", "results_json is outside the allowed folders. Ask the "
+                                     "user, then retry with confirm_outside_root=true.")
         try:
             results = json.loads(Path(results_json).read_text(encoding="utf-8")).get("results", [])
         except (OSError, ValueError) as exc:
@@ -1678,7 +1848,7 @@ def acad_export_sheet_pdf(
         f"Built      {date_type.today().isoformat()}",
         f"Drawing    {str(plugin.get('active_document', '-'))[:22]}",
         f"Space      {geometry.get('space')} ({geometry.get('count')} items)",
-        f"Server     shimmy-acad2027 {__version__}",
+        f"Server     ShimmyCAD MCP {__version__}",
         f"Plugin     ShimmyBridge {plugin.get('plugin_build', '?')}",
         f"AutoCAD    {plugin.get('acad_version', '?')}",
         f"Unit tests {unit_tests or '-'}",
@@ -1693,7 +1863,7 @@ def acad_export_sheet_pdf(
         geometry,
         checked,
         {
-            "title": f"Shimmy ACAD2027 MCP {run_label} {title}",
+            "title": f"ShimmyCAD MCP {run_label} {title}",
             "subtitle": f"{title} · drawn in AutoCAD 2027, read back and marked up",
             "run_label": run_label,
             "log_rows": rows,
@@ -1731,12 +1901,31 @@ def acad_mcp_guide_status() -> dict[str, Any]:
     return guide_runner.status()
 
 
+@mcp.prompt(name="mcp-check", title="Check the AutoCAD connection")
+def mcp_check_prompt() -> str:
+    """Check that Claude can reach AutoCAD, and which drawing and versions it sees. Changes nothing."""
+    return (
+        "Run the ShimmyCAD mcp-check. Only read: change, save, open and switch nothing.\n"
+        "1. Call acad_ping. If it fails, say why, help me connect (open AutoCAD, NETLOAD ShimmyBridge.dll, type "
+        "SHIMMYSTART in one window) and stop.\n"
+        "2. Call acad_status, acad_list_open_drawings and acad_diagnostics with log_lines=0.\n"
+        "3. Report, briefly: whether AutoCAD replied; the active CAD file name and the other open drawings; where Save "
+        "would write (save_target); the AutoCAD version; the MCP server version; and the plugin build.\n"
+        "4. Warn me first if the server version and the version at the start of plugin_build differ, or if "
+        "acad_status has no save_target: that older plugin can save one drawing over another, so do not use "
+        "acad_save or close with save.\n"
+        "5. Other AutoCAD windows share one connection file: you see only the window that ran SHIMMYSTART last. "
+        "Ask me to confirm that this is the drawing to work in."
+    )
+
+
 @mcp.prompt(name="mcp-guide", title="Build the MCP Guide")
 def mcp_guide_prompt() -> str:
     """Build the sample sheets that show what these tools can do. A good first test."""
     return (
         "Run the ShimmyCAD mcp-guide.\n"
-        "1. Call acad_ping and acad_status. If AutoCAD is not connected, help me connect and stop.\n"
+        "1. Call acad_ping and acad_status. If AutoCAD is not connected, help me connect and stop. Then start this "
+        "chat's project if it has none (acad_project_status, ask me, acad_start_project): the guide is saved in it.\n"
         "2. Tell me the build creates new drawings and takes over AutoCAD. Ask me to save my work and not to click "
         "in AutoCAD until it finishes. Wait for my yes.\n"
         "3. Call acad_build_mcp_guide with confirm=true, then tell me to come back after a quick coffee break. "
@@ -1748,5 +1937,5 @@ def mcp_guide_prompt() -> str:
 
 def main() -> None:
     shimmy_log.setup_logging()
-    log.info("starting shimmy-acad2027 MCP server %s", __version__)
+    log.info("starting shimmycad-mcp MCP server %s", __version__)
     mcp.run()

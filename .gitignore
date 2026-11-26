@@ -74,7 +74,6 @@ Template/*
 !Template/MCP Guide - Latest.pdf
 
 # Other published files (each one was checked for personal details)
-!assets/guide/*.png
 !tests/fixtures/*.pdf
 !tests/fixtures/*.png
 

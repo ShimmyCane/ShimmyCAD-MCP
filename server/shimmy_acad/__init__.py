@@ -1,3 +1,3 @@
-"""Shimmy ACAD2027 MCP: drive AutoCAD 2027 from Claude over a local bridge."""
+"""ShimmyCAD MCP: drive AutoCAD 2026 and 2027 from Claude over a local bridge."""
 
-__version__ = "0.2.1"
+__version__ = "0.2.3"

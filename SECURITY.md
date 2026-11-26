@@ -17,7 +17,8 @@ Read [Safety and limits](README.md#7-safety-and-limits). In short:
 - The bridge accepts connections from your own computer only and needs a token that changes each run.
 - The token is stored in your Windows user profile. Any program running as you can read it.
 - The `confirm` flags are set by the AI model. Your real control is Claude's tool permission prompt.
-- Some edits, and saving the current drawing, need no confirmation.
+- Some edits, and saving the current drawing inside the allowed folders, need no confirmation.
+- **Releases 0.2.2 and earlier:** `acad_save`, and close with save, can overwrite a different drawing. Save in AutoCAD itself, or use `acad_save_as` with the intended path. Fixed in 0.2.3: update both the extension and `ShimmyBridge.dll`.
 - `acad_send_command` bypasses the folder and confirm checks. It is off unless you turn it on.
 - Anything the tools read from a drawing is sent to the AI service. Text inside an untrusted drawing could try to steer the model.
 
@@ -26,6 +27,7 @@ Read [Safety and limits](README.md#7-safety-and-limits). In short:
 - Do not auto-approve tools that erase, save, close, bind, detach or redefine.
 - Leave `SHIMMY_ALLOW_SENDCOMMAND` unset.
 - Add only folders you trust to `SHIMMY_ALLOWED_ROOTS`.
+- Project folders (version 0.2.3 on) keep each chat's changes and files in one folder. They rely on Claude passing its own project ID and asking before it sets a confirm flag, so keep reviewing tool permission prompts.
 - Run `SHIMMYSTOP` when you are done.
 - Load a `ShimmyBridge.dll` only if you built it yourself, or it came from this project's own [release](Releases.md). Releases are not digitally signed; compare the SHA-256 listed there.
 - Check client confidentiality terms before using this on client drawings.

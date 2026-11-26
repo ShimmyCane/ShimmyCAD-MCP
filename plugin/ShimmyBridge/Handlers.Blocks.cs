@@ -167,9 +167,17 @@ namespace ShimmyBridge
                         RenameBlockInSource(src, name, target);
                     }
 
-                    // Copies the block definition and anything it needs. Database.Insert manages its own transaction.
+                    // Clone only the named block definition, with what it uses. (Database.Insert would instead turn the
+                    // source drawing's whole model space into a block.) Definitions already here are kept.
                     Ctx.At("copy block " + target + " from source");
-                    db.Insert(target, src, true);
+                    var ids = new ObjectIdCollection();
+                    using (Transaction tr = src.TransactionManager.StartTransaction())
+                    {
+                        var table = (BlockTable)tr.GetObject(src.BlockTableId, OpenMode.ForRead);
+                        ids.Add(table[target]);
+                        tr.Commit();
+                    }
+                    src.WblockCloneObjects(ids, db.BlockTableId, new IdMapping(), DuplicateRecordCloning.Ignore, false);
                 }
 
                 Log.Info("Blocks", $"imported '{name}' from {path} as '{target}'");

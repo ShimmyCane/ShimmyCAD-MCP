@@ -52,7 +52,7 @@ def main() -> int:
     model["count"] = len(model["items"])
     passed, total = res.get("passed", 0), len(results)
     meta = {
-        "title": f"Shimmy ACAD2027 MCP {args.label} capability sheet",
+        "title": f"ShimmyCAD MCP {args.label} capability sheet",
         "subtitle": f"Headless render of live run {args.run}",
         "run_label": args.label,
         "log_rows": [

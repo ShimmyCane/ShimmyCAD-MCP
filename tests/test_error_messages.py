@@ -4,18 +4,25 @@ import asyncio
 
 import pytest
 
-from shimmy_acad import server
+from shimmy_acad import projects, server
+
+
+@pytest.fixture
+def project_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(projects, "settings_file", lambda: tmp_path / "projects.json")
+    projects.set_main_folder(str(tmp_path / "jobs"))
+    return projects.start()["project_id"]
 
 
 @pytest.mark.parametrize("name, arguments, expected", [
     ("acad_close", {}, "confirm=true"),
-    ("acad_add_line", {"start": [0], "end": [1, 1]}, "[x, y]"),
+    ("acad_add_line", {"start": [0], "end": [1, 1], "confirm_outside_drawing": True}, "[x, y]"),
     ("acad_open", {"path": "relative.dwg"}, "must be absolute"),
     ("acad_build_mcp_guide", {}, "confirm=true"),
 ])
-def test_the_reason_reaches_the_client(name, arguments, expected):
+def test_the_reason_reaches_the_client(name, arguments, expected, project_id):
     with pytest.raises(Exception) as caught:
-        asyncio.run(server.mcp.call_tool(name, arguments))
+        asyncio.run(server.mcp.call_tool(name, {**arguments, "project_id": project_id}))
     assert expected in str(caught.value)
 
 

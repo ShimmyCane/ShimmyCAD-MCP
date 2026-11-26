@@ -72,7 +72,7 @@ def draw(server, kind, ox, bx, by, xref_path):
         isl = server.acad_add_polyline(vertices=[[x0 + 1.0, y0 + 0.8], [x0 + 2.0, y0 + 0.8], [x0 + 2.0, y0 + 1.6],
                                                  [x0 + 1.0, y0 + 1.6]], closed=True, layer="G-GUIDE-DRAW-GREEN")
         server.acad_add_associative_hatch(boundary_handle=sq["handle"], pattern="ANSI31", scale=0.5,
-                                          island_handles=[isl["handle"]])
+                                          layer="G-GUIDE-HATCH-BLUE", island_handles=[isl["handle"]])
         label(3.6, 2.2, "ACAD_ADD_ASSOCIATIVE_HATCH")
         label(3.6, 1.9, "ISLAND (THE INNER SQUARE) IS NOT HATCHED")
         label(3.6, 1.6, "THE HATCH FOLLOWS ITS BOUNDARY (ACAD_REFRESH_HATCH)")

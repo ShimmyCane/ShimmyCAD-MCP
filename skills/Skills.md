@@ -2,7 +2,7 @@
 
 A **skill** is a short set of instructions that Claude loads when a task matches it. These help Claude use [ShimmyCAD MCP](../README.md) carefully. They do not install the MCP: do the [quick start](../README.md#2-quick-start) first.
 
-Last reviewed 2026-11-25, against package version 0.2.1.
+Last reviewed 2026-11-25, against package version 0.2.3.
 
 | Skill | Use it for |
 |---|---|

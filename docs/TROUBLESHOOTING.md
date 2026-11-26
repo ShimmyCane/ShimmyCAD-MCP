@@ -6,7 +6,7 @@ Back to the [README](../README.md).
 
 1. Run `quick_start.bat check` (add `2026` for AutoCAD 2026). It reports what is missing and changes nothing.
 2. In AutoCAD, type `SHIMMYSTATUS`.
-3. In Claude Code, run `/mcp` and look for `shimmy-acad2027`.
+3. In Claude Code, run `/mcp` and look for `shimmycad-mcp`.
 4. Ask Claude to run `acad_diagnostics`. It shows which folders and files are in use.
 
 Logs are in `%LOCALAPPDATA%\ShimmyACAD2027\logs\`: `server.log` (Python server) and `bridge.log` (AutoCAD plugin). They can contain drawing text and file paths, so check them before sharing.
@@ -38,8 +38,8 @@ Logs are in `%LOCALAPPDATA%\ShimmyACAD2027\logs\`: `server.log` (Python server) 
 
 | IF | THEN |
 |---|---|
-| `claude mcp list` does not show `shimmy-acad2027` | Run `quick_start.bat`, or see [Link with Claude](../README.md#link-with-claude). |
-| It is listed but not **Connected** | Check that the registered Python path exists (`claude mcp get shimmy-acad2027`). |
+| `claude mcp list` does not show `shimmycad-mcp` | Run `quick_start.bat`, or see [Link with Claude](../README.md#link-with-claude). |
+| It is listed but not **Connected** | Check that the registered Python path exists (`claude mcp get shimmycad-mcp`). |
 | Claude has no `acad_*` tools | Restart the Claude Code session, or fully quit and reopen Claude Desktop. |
 | `AutoCAD bridge is not running` | Load the plugin and type `SHIMMYSTART`. |
 | `AutoCAD bridge is not listening` | AutoCAD closed or the bridge stopped. Type `SHIMMYSTART` again. |
@@ -59,7 +59,9 @@ Logs are in `%LOCALAPPDATA%\ShimmyACAD2027\logs\`: `server.log` (Python server) 
 | `already_exists` on a layer | The layer is already there. Use `acad_set_layer`. |
 | `lineweight_hundredths_mm must be an AutoCAD standard value` | Use a standard value such as 13, 25 or 50. |
 | Freezing a layer fails | You cannot freeze the current layer. Make another layer current first. |
-| `acad_save` refuses | The drawing has no file name yet. Use `acad_save_as`. |
+| "This tool needs this chat's project_id" | Tell Claude where project folders should go and what to call this project. |
+| "Nothing was changed": the drawing is outside the project | Ask Claude to save it into the project folder (for an existing drawing, then open that copy), or agree to change it where it is. |
+| `acad_save` refuses | If the drawing has no file name yet, use `acad_save_as`. If the file is outside the allowed folders, confirm only if you mean to overwrite it. If it says the plugin is out of date, save in AutoCAD itself and update the plugin. |
 | The drawing went to the wrong file | The tools act on the **active** drawing. Check with `acad_status`; switch with `acad_activate_drawing`. |
 | The screen looks out of date | Run `acad_regen`, or type `REGEN`. |
 | You want to undo a change | There is no undo tool. Use AutoCAD's own `U` command and check what it removed. |

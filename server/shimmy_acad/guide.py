@@ -124,7 +124,7 @@ def write_guide(label: str, rows: list[tuple[str, str]], out_dir: Path) -> Path:
     with PdfPages(out) as pdf:
         # Title page
         page(pdf, [
-            ("Shimmy ACAD2027 MCP", {"size": 24, "weight": "bold", "heading": True, "gap": 0.08, "color": INK}),
+            ("ShimmyCAD MCP", {"size": 24, "weight": "bold", "heading": True, "gap": 0.08, "color": INK}),
             ("Tool Guide", {"size": 18, "heading": True, "gap": 0.06, "color": MUTED}),
             ("", {"gap": 0.04}),
             (f"Version {label}  •  {today}", {"size": 10, "color": MUTED, "gap": 0.08}),

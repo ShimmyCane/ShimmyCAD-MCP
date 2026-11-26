@@ -32,7 +32,7 @@
   <!-- AutoCAD 2027 profile (default) -->
   <PropertyGroup Condition="'$(AcadYear)' == '2027'">
     <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2027\</AcadDir>
-    <InformationalVersion>0.2.1 AutoCAD 2027 built $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss'))</InformationalVersion>
+    <InformationalVersion>0.2.3 AutoCAD 2027 built $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss'))</InformationalVersion>
   </PropertyGroup>
 
   <!-- AutoCAD 2026 profile (isolated bin/obj so both builds coexist) -->
@@ -40,7 +40,7 @@
     <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2026\</AcadDir>
     <OutputPath>bin\$(Configuration)-2026\</OutputPath>
     <IntermediateOutputPath>obj\$(Configuration)-2026\</IntermediateOutputPath>
-    <InformationalVersion>0.2.1 AutoCAD 2026 built $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss'))</InformationalVersion>
+    <InformationalVersion>0.2.3 AutoCAD 2026 built $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss'))</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

@@ -3,19 +3,48 @@
 Newest first. Details and evidence are in the [development history](docs/HISTORY.md); open work is in [todo.md](todo.md). Back to the [README](README.md).
 
 Two number series are in use:
-- **Package version** (`pyproject.toml` and the plugin): currently **0.2.1**. The milestone names `v0.1` to `v1.0` in the development history are a planning order, not releases.
+- **Package version** (`pyproject.toml` and the plugin): currently **0.2.3**. The milestone names `v0.1` to `v1.0` in the development history are a planning order, not releases.
 - **MCP Guide label** (`V1.nn`, `V2.nn`, `V3.nn`): numbers one build of the guide drawing.
 
-## Unreleased
+## 0.2.3 - 2026-11-25
+
+### Fixed
+- MCP guide builder, from notes drawn on the guide. `tools/guide_samples.py`: the cell 061 hatch was on layer `0` and now goes on `G-GUIDE-HATCH-BLUE`. `tools/make_guide_dwg_v3.py`: the sheet 6 and 7 outline labels were left on `SHIMMY_SHEET_OUTLINE` and now move to `G-CELL-BORDER-NPLT` with their outlines. `tools/guide_cells.py`: cell 027 lists table editing as not in the MCP yet (recorded in `todo.md`). New `tests/test_guide_layers.py`. Checked with unit tests; no guide has been built since, and the published guide PDF does not show these changes.
+- Guide cell 005 cut off a to-do line that was too long. The line is shortened and table editing added to the list in `todo.md`; `tests/test_guide_layers.py` now checks that `tools/make_guide_dwg_v3.py` shows every high-priority line in full.
+- Save, and close with save, could write the active drawing over another one: the plugin kept one saved path for all drawings. It now keeps one per drawing. With an older plugin, the server refuses when the file names differ.
+- Save failed on a drawing opened from a file (`eFilerError`). It now saves with backup-and-rename.
+- `acad_import_block` turned the source file's whole model space into a block, or failed with `eSelfReference`. It now copies only the named block.
+- Save, and close with save, now need `confirm_outside_root` outside the allowed folders. Xref, image and PDF attach follow the same folder rules.
 
 ### Added
+- Project folders: Claude asks once for a main folder, and each chat works in its own folder in it (default `Project_YYMMDD`, or your own name). Drawing changes and files are limited to it unless you agree otherwise. Four new tools (103 in all). Not yet tried in a Claude chat.
+- `mcp-check`: a connection check offered by the server, like `mcp-guide`. Not yet tried in a Claude chat.
+
+### Changed
+- The server is now ShimmyCAD MCP everywhere; its ID is `shimmycad-mcp` (was `shimmy-acad2027`), as are the Python package and command. `quick_start.bat` offers to remove the old Claude Code entry. The internal names `shimmy_acad` and `%LOCALAPPDATA%\ShimmyACAD2027` are unchanged.
+- `security/hash_check.py --update --archived` records a release that was moved to `downloads/Archive/`, only when the copy there matches.
+- The how-to page's style sheet and script are separate files in `assets/site/`. The sheet preview images and their builder are gone.
+- The 0.2.1 and 0.2.2 zips were taken out of `downloads/`.
+- The download no longer holds Claude plugin files. A tested upload ran its server in a cloud session, which could not reach AutoCAD. Install with the `.mcpb`.
+- README Quick start and the how-to page's Install section are the same eight steps. The page has a new style, a header that stays on top, and the sample PDF in a viewer.
+
+### Tested
+- Live in AutoCAD 2026, 2026-11-25: per-drawing save and the save folder check; open and close with save; Save on an opened drawing and block import (8 of 8); project folders through a test MCP client (17 of 17); hatch refresh; the four selection tools; block create and list. Not yet run on AutoCAD 2027.
+- `mcp-guide` run from an earlier packed build of 0.2.3, before the rename changed text in the server and guide builder (not repeated since). It was started from a chat project through a test MCP client, AutoCAD 2026: 53 cells, no optional-cell warnings, 1.5 minutes. The plugin loaded for it was built from the same C# source, before the version number changed.
+- Reported by the project owner: the plugin installer, automatic loading in AutoCAD 2026 and 2027, and the `.mcpb` in Claude Desktop passed on a PC without the development setup, with an earlier version (number not noted).
+
+## 0.2.2 - 2026-11-25
+
+### Added
+- The download zip can also be uploaded to Claude as a plugin (server and public skills). It works in Cowork on the user's computer and in Claude Code, needs `uv`, and does not install the AutoCAD plugin. Not yet tried by upload.
+- Code signing policy on the web page and in `Releases.md`: SignPath Foundation chosen; signing not active yet.
 - `security/`: a SHA-256 record of every release zip, folder and published file, with a script to check it.
 
 ### Changed
 - The release builder runs its checks first, and keeps a zip only after the README, `Releases.md` and `index.html` are up to date. Earlier zips stay in `downloads/`.
 
 ### Known fault in the 0.2.1 zip
-- The how-to page inside the zip says version 0.2.0 and has no 0.2.1 history row. The programs in the zip are 0.2.1. Fixed in the builder; the zip has not been rebuilt.
+- The how-to page inside the zip says version 0.2.0 and has no 0.2.1 history row. The programs in the zip are 0.2.1. Fixed in 0.2.2; the 0.2.1 zip is unchanged.
 
 ## 0.2.1 - 2026-11-25
 

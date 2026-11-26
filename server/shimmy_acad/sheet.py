@@ -340,7 +340,7 @@ def _title_block(page: _Page, meta: dict[str, Any], sheet_name: str, page_no: in
     x, y, w, h = MARGIN, 0.45, 4.2, 1.2
     page.box(x, y, w, h, edge=INK, lw=0.9)
     rows = [
-        ("PROJECT", "Shimmy ACAD2027 MCP · companion for drafters"),
+        ("PROJECT", "ShimmyCAD MCP · companion for drafters"),
         ("SHEET", sheet_name.upper()),
         ("RUN", str(meta.get("run_label", ""))),
         ("SHEET NO", f"{page_no} OF {total}"),
@@ -669,8 +669,8 @@ def render_sheet(geometry: dict[str, Any], out_path: Path, meta: dict[str, Any],
 
         with PdfPages(out_path) as pdf:
             pdf.infodict().update({
-                "Title": meta.get("title", "Shimmy ACAD2027 MCP sheet"),
-                "Author": "Shimmy ACAD2027 MCP",
+                "Title": meta.get("title", "ShimmyCAD MCP sheet"),
+                "Author": "ShimmyCAD MCP",
                 "Subject": meta.get("subtitle", ""),
             })
             for fig in figures:

@@ -60,7 +60,7 @@ class FakeAcad:
 
 def run_build():
     api = FakeAcad()
-    result = gs.build(api, layout="MCP_GUIDE", sheet_prefix="G", project="Shimmy ACAD2027 MCP", date="2026-11-23",
+    result = gs.build(api, layout="MCP_GUIDE", sheet_prefix="G", project="ShimmyCAD MCP", date="2026-11-23",
                       version_log=["V1.14 4 sheets", "V1.14 plot 42x30"], save_dwg=None, plot_pdf=None)
     return api, result
 

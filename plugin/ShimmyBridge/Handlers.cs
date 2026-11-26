@@ -66,8 +66,22 @@ namespace ShimmyBridge
         // Characters AutoCAD does not allow in layer names.
         private static readonly char[] ForbiddenLayerChars = { '<', '>', '/', '\\', '"', ':', ';', '?', '*', '|', '=', '`' };
 
-        /// <summary>The path of the last successful save_as, so save_drawing can reuse it.</summary>
-        private static string? _lastSavePath;
+        private const string SavedPathKey = "ShimmySavePath";
+        private const string SavedNameKey = "ShimmySaveName";
+
+        /// <summary>The path of this drawing's last save_as through the bridge. It is kept on the drawing itself, so one
+        /// drawing can never be saved over another. It is ignored if AutoCAD has since renamed the drawing.</summary>
+        private static string? BridgeSavePath(Document doc) =>
+            doc.UserData[SavedPathKey] is string path && doc.UserData[SavedNameKey] is string name && name == doc.Name
+                ? path : null;
+
+        /// <summary>Where Save writes this drawing: its own bridge save_as path, or else its own file. Null if neither
+        /// is a .dwg. A new drawing's Database.Filename can point at the template, which is not a .dwg.</summary>
+        private static string? SaveTarget(Document doc)
+        {
+            string? path = BridgeSavePath(doc) ?? doc.Database.Filename;
+            return !string.IsNullOrEmpty(path) && IsDrawingPath(path) ? path : null;
+        }
 
         /// <summary>Which module a method belongs to. Shown in logs and error replies.</summary>
         public static string ModuleFor(string method)
@@ -289,7 +303,8 @@ namespace ShimmyBridge
                 ["open_documents"] = docs.Count,
                 ["active_document"] = doc?.Name,
                 ["active_path"] = doc?.Database.Filename,
-                ["last_save_as_path"] = _lastSavePath,
+                ["last_save_as_path"] = doc == null ? null : BridgeSavePath(doc),
+                ["save_target"] = doc == null ? null : SaveTarget(doc),
                 ["bridge_protocol"] = BridgeServer.ProtocolVersion,
             };
         }
@@ -302,7 +317,6 @@ namespace ShimmyBridge
             try
             {
                 Document doc = AcApp.DocumentManager.Open(path, false);
-                _lastSavePath = path;
                 Log.Info("Files", $"opened {path}");
                 return new JsonObject { ["name"] = doc.Name, ["path"] = path };
             }
@@ -316,13 +330,8 @@ namespace ShimmyBridge
         {
             Document doc = ActiveDoc();
             Ctx.At("resolve save path");
-            // Prefer the path from the last save_as. A new drawing's Database.Filename can point at the template.
-            string? path = _lastSavePath;
-            if (string.IsNullOrEmpty(path) || !IsDrawingPath(path))
-            {
-                path = doc.Database.Filename;
-            }
-            if (string.IsNullOrEmpty(path) || !IsDrawingPath(path))
+            string? path = SaveTarget(doc);
+            if (path == null)
             {
                 throw new BridgeException("no_path",
                     "This drawing has no .dwg path yet. Use save_as with a .dwg path first.");
@@ -353,7 +362,15 @@ namespace ShimmyBridge
                 Ctx.At("SaveAs " + path);
                 try
                 {
-                    doc.Database.SaveAs(path, DwgVersion.Current);
+                    if (string.Equals(path, doc.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The drawing's own opened file: AutoCAD holds it, so it must be saved with backup-and-rename.
+                        doc.Database.SaveAs(path, true, DwgVersion.Current, doc.Database.SecurityParameters);
+                    }
+                    else
+                    {
+                        doc.Database.SaveAs(path, DwgVersion.Current);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -365,7 +382,8 @@ namespace ShimmyBridge
                     throw new BridgeException("save_failed",
                         $"AutoCAD could not save '{path}': {ex.Message}.{hint}");
                 }
-                _lastSavePath = path;
+                doc.UserData[SavedPathKey] = path;
+                doc.UserData[SavedNameKey] = doc.Name;
                 Log.Info("Files", $"saved {path}");
             }
             return new JsonObject { ["path"] = path };
@@ -379,8 +397,8 @@ namespace ShimmyBridge
             string name = doc.Name;
             if (save)
             {
-                string? path = _lastSavePath ?? doc.Database.Filename;
-                if (string.IsNullOrEmpty(path) || !IsDrawingPath(path))
+                string? path = SaveTarget(doc);
+                if (path == null)
                 {
                     throw new BridgeException("no_path", "This drawing has no .dwg path yet. Use save_as first.");
                 }

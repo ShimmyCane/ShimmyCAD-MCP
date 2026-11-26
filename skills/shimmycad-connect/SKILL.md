@@ -12,7 +12,7 @@ description: "Check that the ShimmyCAD MCP can reach AutoCAD, and fix the connec
 
 | IF | THEN ask the user to |
 |---|---|
-| There are no `acad_*` tools | Check that `shimmy-acad2027` is connected (`claude mcp list`), then restart Claude. |
+| There are no `acad_*` tools | Check that ShimmyCAD is connected, then restart Claude. From source: `shimmycad-mcp` in `claude mcp list`. Downloaded version: check the extension in Claude Desktop's settings. |
 | "AutoCAD bridge is not running" or "not listening" | Open AutoCAD and type `SHIMMYSTART`. |
 | `SHIMMYSTART` is an unknown command | The plugin is not loaded. With the downloaded version, run its plugin installer with AutoCAD closed. From source, type `NETLOAD` and pick `ShimmyBridge.dll`. Then type `SHIMMYSTART`. |
 | "Token missing or wrong" | Type `SHIMMYSTOP`, then `SHIMMYSTART`. |

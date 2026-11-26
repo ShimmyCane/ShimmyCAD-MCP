@@ -4,24 +4,62 @@ Open work only. Finished work is in the [version log](CHANGELOG.md) and the [dev
 Priorities: HIGH = next round. MEDIUM = after the high items. LOW = parked or later.
 
 The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`) reads the bullets under
-"## HIGH PRIORITY" into guide cell 005. Keep that section to 8 bullets or fewer, under 90 characters each.
+"## HIGH PRIORITY" into guide cell 005. Keep that section to 8 bullets or fewer, each on one line under 90 characters.
 
 ## HIGH PRIORITY
-- Clean the template DWG in AutoCAD (user name, notes, paths), then publish it
-- Test quick_start.bat on a clean PC, and the new reload scripts with AutoCAD open
-- Live-test open, save, close, block attributes, block import and selection tools
-- Require a confirm flag, or a folder check, when saving outside the allowed folders
-- Settle hatch follow: the records say both done and parked
+- Install 0.2.3 and test it: project folder questions, /mcp-check, a clean PC
+- Try project folders in a real Claude chat with the 0.2.3 extension
+- Live-test block attributes (needs a drawing with an attribute block)
 - Check by eye: line fillet and trim, transparency, revision cloud
-- ACAD plugin
-- Revision control
+- Test quick_start.bat on a clean PC, and a reload script while AutoCAD is open
+- ACAD plugin (scope still to be described)
+- Revision control (scope still to be described)
+- Table editing tools: cell text and notes, colours, rows (see Table editing)
 
-## User download (release)
-- Test on a PC without the development setup: the plugin installer, automatic loading in AutoCAD 2026 and
-  2027, and the `.mcpb` in Claude Desktop (its `uv` server type is new).
-- Do not install the plug-in bundle on a development PC that also uses `NETLOAD`: two copies would load.
-- Consider signing the DLL and the `.mcpb`, so that Windows and AutoCAD show a publisher.
-- Each rebuilt zip stays in git history. If the repository grows, move the downloads out of git.
+## Table editing (from a note on guide cell 027, 2026-11-25)
+- Add tools to edit tables: cell text and notes, colours, rows, and so on. Today the MCP can only add a table
+  (`acad_add_table`). Needs a scope (columns, merged cells and styles too?), plugin work and a live test.
+
+## Project folders (built 2026-11-25, not yet live-tested)
+- Passed live through a test MCP client (17 checks). Still to see: Claude Desktop asking for the folder and
+  the name by itself, and passing the project ID.
+- The release builder's packed server is not yet checked with project folders.
+- Add the project step to the README Quick start when the release that has it is published.
+- The `.mcpb` "drawing folder" setting is now only a suggestion; consider removing it.
+
+## Connection check
+- The private `mcp-check` skill now shows the handshake, drawing, versions, every plugin window and every
+  running server. Download users do not have it. Consider a server tool that reports the same, and update the
+  public `shimmycad-connect` skill.
+
+## User download and guides
+- Add a "Getting Started" video link to the README (needs the video).
+- `docs/USER_GUIDE.md`: follow the README steps. It now points to the README Quick start. Decide whether
+  the guide should also repeat the steps. Remove the `uv` row under "Install problems". (`uv` fetches Python
+  and its packages for the `.mcpb`; users should not need to install it themselves.)
+- `docs/USER_GUIDE.md`: warn against loading the plugin twice. Before using `NETLOAD`, check for a
+  `ShimmyBridge.bundle` in an Autodesk `ApplicationPlugins` folder, and the other way round. This matters
+  most on a development PC.
+- Your clean-PC test passed (installer, automatic loading in 2026 and 2027, `.mcpb` in Claude Desktop).
+  Note which version it was, then update the "not yet tested" notes in the README and user guide to match.
+- Check that typing `/mcp-guide` works in Claude Desktop (install step 8).
+- Decide whether to call the download "Stable Release" while the pages still say experimental.
+- Old zips: keep for now, and archive them later. The hash check expects releases marked "kept" to stay in
+  `downloads/`, so change the record's handling before moving one.
+
+## Signing (in progress)
+- SignPath Foundation: automated build, multi-factor sign-in, application. Once accepted, add their
+  required credit sentence and a "Code signing policy" mention to the README, and sign the DLLs before
+  zipping and hashing. Consider the `.mcpb` too, and signed git tags.
+
+## Publishing and security
+- Turn on GitHub secret scanning, push protection, Dependabot and private vulnerability reporting.
+- Pin dependency versions (a lock file).
+- Template DWG: AutoCAD stores the Windows user name in the file, and old notes may hold initials. Clean it,
+  use a copy saved under a neutral user name, check it, then remove `Template/*.dwg` from `.gitignore`.
+- Confirm flags are set by the model. Consider a server setting that blocks destructive tools entirely.
+- Logs record tool inputs at DEBUG by default. Make INFO the default, or leave text out of the logs.
+- Check the licences of the projects in `research/` before borrowing any code.
 
 ## Team readiness (before others contribute)
 - Branch protection on `main`: pull requests only, a review, passing checks, no force pushes.
@@ -34,28 +72,16 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Decide how contributions are licensed (for example, a sign-off line under the MIT license).
 - One source for the version number. It is now repeated in `pyproject.toml`, `__init__.py`, the plugin
   project, the README and the changelog.
-- Releases: tag each version and sign tags. Consider GitHub Releases or Git LFS for the zips: every zip kept
-  in git makes the repository permanently larger. This changes the download link on the web page.
+- Releases: tag each version. If the repository grows, consider GitHub Releases or Git LFS for the zips.
+  This changes the download link on the web page.
 - The full hash record changes with any file, so it will conflict between branches. Update it only for
   releases, or generate it on GitHub.
-- Pin dependencies with a lock file; turn on Dependabot and secret scanning with push protection.
-- Sign the plugin DLL and the `.mcpb`.
-
-## Publishing and security
-- Template DWG: AutoCAD stores the Windows user name in the file, and old notes may hold initials. Use a
-  purged copy saved under a neutral user name, check it, then remove `Template/*.dwg` from `.gitignore`.
-- Saving: `acad_save` and `acad_close(save=true)` have no folder check.
-- Confirm flags are set by the model. Consider a server setting that blocks destructive tools entirely.
-- `acad_export_sheet_pdf`: apply the folder rules to the `results_json` input.
-- Xref, image and PDF attach ignore `SHIMMY_ALLOWED_ROOTS`; use the shared folder check.
-- Logs record tool inputs at DEBUG by default. Make INFO the default, or leave text out of the logs.
-- Pin dependency versions (a lock file) and add automated tests on GitHub (no AutoCAD needed).
-- Turn on GitHub secret scanning, push protection, Dependabot and private vulnerability reporting.
-- Check the licences of the projects in `research/` before borrowing any code.
 
 ## Setup and scripts
-- Auto-load bundle (AutoCAD `ApplicationPlugins`), so that only `SHIMMYSTART` is needed, without `NETLOAD`.
 - `tests/live_suite_2027.py` and `acad_diagnostics` still assume older paths and file lists; review them.
+- This PC: Claude Code still runs the server from the old project folder. Repoint it with `quick_start.bat`.
+- Two AutoCAD windows share one connection file, and stopping the bridge in one deletes it. Consider one
+  file per window, or deleting it only if this window wrote it.
 
 ## Guide
 - Cell 004 (version history) is typed by hand in the builder. Generate it from the version log.
@@ -64,31 +90,6 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - The text for cells 002 to 009 still describes some older behaviour. Review it against the current docs.
 - `acad_make_guide` writes to a fixed dated folder.
 
-## MEDIUM
-- Headless DXF build with ezdxf (tests without AutoCAD)
-- Visual check: render a sheet or cell and compare with the last good render
-- Metadata index: layers, colours and layer states as one QC table
-- Area and perimeter calculation
-- AutoCAD LT, GstarCAD and ZWCAD compatibility (COM route)
-- Dimension styles (scale, arrows); tolerance
-- Layer filters and layer states (save and restore)
-- Sheet index (sheets with their titles and numbers)
-- Purge unused layers, blocks and styles
-- Image background transparency
-- Layout rename and delete; xref unload
-- PDF underlay page choice; image clipping
-- Text style tools; multileaders; table styles and merged cells
-- Decide whether to turn on SendCommand for a live test (`SHIMMY_ALLOW_SENDCOMMAND=1`; the owner's decision)
-
-## LOW
-- Undo and redo (parked: several routes failed, see the development history)
-- Trim and fillet cases not yet built
-- Sheet set manager; dynamic block parameters; 3D solids; gradient hatch
-- UCS tools; image DPI; flatten; inspect for 3D vertices; area of closed shapes and hatches
-- Close open polylines; copy and paste as block; copy with base point
-- Edit block attributes in bulk; replace block; TXT to MText
-- Show and hide panels; switch windows and tabs; drawing compare
-
 ## Web page
-- Publish with GitHub Pages (Settings > Pages > main branch, root), then check links and previews.
+- Publish with GitHub Pages (Settings > Pages > main branch, root), then check links and the PDF viewer.
 - The plotted cyan text is faint on white. Plot the guide with darker colours for easier reading.

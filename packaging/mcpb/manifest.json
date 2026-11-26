@@ -18,8 +18,8 @@
   "user_config": {
     "drawing_folder": {
       "type": "directory",
-      "title": "Drawing folder (optional)",
-      "description": "Claude may open and save drawings in this folder without asking for the extra outside-folder confirmation. Choose a folder of test or working copies.",
+      "title": "Suggested projects folder (optional)",
+      "description": "Claude offers this as the folder for projects the first time it asks. Each chat then works in its own folder inside it.",
       "required": false,
       "default": ""
     }

@@ -4,6 +4,9 @@ Run from the project folder (needs git on the PATH):
     python security/hash_check.py                 compare the project with security/HASH_CHECK.md
     python security/hash_check.py --releases      compare only the release zips
     python security/hash_check.py --update        record the current state in security/HASH_CHECK.md
+    python security/hash_check.py --update --archived 1.2.3
+        a release the owner moved to downloads/Archive/: its copy there must match the record, which then lists it
+        as not retained. Name each version. Any other missing zip still fails.
 
 Exit code: 0 all match; 1 project files differ from the record; 2 a release zip is wrong.
 
@@ -114,10 +117,27 @@ def check_files() -> list[str]:
             + [f"changed: {n}" for n in sorted(current.keys() & recorded.keys()) if current[n] != recorded[n]])
 
 
-def update(replaced: str | None = None) -> None:
-    """Write the record. A recorded release may only get a new value when it is named in `replaced`."""
+def mark_archived(recorded: dict[str, dict], actual: dict, version: str) -> None:
+    """Accept that one named release left downloads/. Its archived copy must be exactly the recorded file."""
+    copy = ROOT / "downloads" / "Archive" / f"ShimmyCAD-MCP-{version}.zip"
+    if version not in recorded:
+        raise SystemExit(f"Refusing to archive {version}: it is not in the record.")
+    if version in actual:
+        raise SystemExit(f"Refusing to archive {version}: its zip is still in downloads/.")
+    if not copy.is_file():
+        raise SystemExit(f"Refusing to archive {version}: there is no copy in downloads/Archive/.")
+    if hashlib.sha256(copy.read_bytes()).hexdigest() != recorded[version]["sha"]:
+        raise SystemExit(f"Refusing to archive {version}: the copy in downloads/Archive/ is NOT the recorded file.")
+    recorded[version]["status"] = NOT_RETAINED
+
+
+def update(replaced: str | None = None, archived: tuple[str, ...] = ()) -> None:
+    """Write the record. A recorded release may only get a new value when it is named in `replaced`, and may only
+    leave downloads/ when it is named in `archived`."""
     recorded, _ = read_record()
     actual = release_zips()
+    for version in archived:
+        mark_archived(recorded, actual, version)
     for version, (size, sha) in actual.items():
         old = recorded.get(version)
         if old and old["sha"] != sha and version != replaced:
@@ -180,10 +200,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Check or record SHA-256 values of the published files.")
     parser.add_argument("--update", action="store_true", help="record the current state")
     parser.add_argument("--replaced", metavar="VERSION", help="with --update: this never-shared release was rebuilt")
+    parser.add_argument("--archived", metavar="VERSION", nargs="+", default=[],
+                        help="with --update: these releases were moved to downloads/Archive/")
     parser.add_argument("--releases", action="store_true", help="check only the release zips")
     args = parser.parse_args()
+    if args.archived and not args.update:
+        parser.error("--archived needs --update")
     if args.update:
-        update(args.replaced)
+        update(args.replaced, tuple(args.archived))
         print(f"Recorded in {RECORD.relative_to(ROOT).as_posix()}")
         return 0
     release_problems = check_releases()

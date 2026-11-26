@@ -144,9 +144,8 @@ def marked(text: str, name: str, body: str) -> str:
 
 def update_readme(version: str, zip_path: Path) -> None:
     page = ROOT / "README.md"
-    line = (f"**Only want to use it?** [Download version {version}](downloads/{zip_path.name}) (experimental), then follow "
-            "the [user guide](docs/USER_GUIDE.md). See [Releases](Releases.md). The steps below install from source.\n")
-    page.write_text(marked(page.read_text(encoding="utf-8"), "release", line), encoding="utf-8")
+    step = (f"3. **Download ShimmyCAD MCP (Stable Release).** [Download version {version}](downloads/{zip_path.name}).\n")
+    page.write_text(marked(page.read_text(encoding="utf-8"), "release", step), encoding="utf-8")
 
 
 def earlier_releases(version: str) -> str:
@@ -254,10 +253,8 @@ def main() -> int:
         marked((ROOT / page).read_text(encoding="utf-8"), marker, "")  # checks only; nothing is saved
     sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "security")]
     import hash_check
-    import make_previews
     import make_site
 
-    make_previews.main()  # the web page's sheet images, from the latest guide PDF
     (ROOT / "index.html").write_text(make_site.build(), encoding="utf-8")
     problems = quality_gates(version)
     if problems:
@@ -344,7 +341,6 @@ def main() -> int:
                     hash_check.RECORD.write_bytes(old_record)
     print(f"Done: {zip_path.relative_to(ROOT).as_posix()}  ({zip_path.stat().st_size / 1_000_000:.2f} MB)")
     print("Hash record updated: security/HASH_CHECK.md")
-    print("Look at every image in assets/guide before publishing: the scan cannot read pictures.")
     return 0
 
 

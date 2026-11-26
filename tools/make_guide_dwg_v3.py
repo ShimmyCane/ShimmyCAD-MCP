@@ -600,6 +600,9 @@ def build_sheet_layout(sheet, notes, topic, version_lines):
         outline = server.acad_add_sheet_outline(name=f"SHEET {sheet} OF {SHEETS}", x_in=ox, y_in=0.0,
                                                 width_in=AREA_W, height_in=AREA_H)
         server.acad_change_layer(handle=outline["handle"], layer="G-CELL-BORDER-NPLT")
+        # The tool returns only the outline's handle. Move its name label too: it is the text left on the plugin's layer.
+        for left in server.acad_list_entities(entity_type="text", layer="SHIMMY_SHEET_OUTLINE")["entities"]:
+            server.acad_change_layer(handle=left["handle"], layer="G-CELL-BORDER-NPLT")
     # Point the sheet viewport at its own sheet area at 1:1 (explicit, so it does not depend on the defaults).
     for item in server.acad_get_geometry(space=name, limit=5000)["items"]:
         if item.get("type") == "viewport" and abs(item.get("width", 0) - AREA_W) < 0.05 and abs(item.get("height", 0) - AREA_H) < 0.05:

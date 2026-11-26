@@ -4,7 +4,7 @@ Drive a running AutoCAD from Claude, in plain words: draw, edit, annotate, manag
 
 **[How-to page](index.html)** · [Releases](Releases.md) · [User guide](docs/USER_GUIDE.md) · [Public skills](skills/Skills.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
-**Status:** version 0.2.1, experimental. 99 tools; 283 unit tests pass without AutoCAD. Many tools have run in live AutoCAD and some have not: check the [tool guide](docs/TOOLS.md) before relying on one. Windows only, imperial units.
+**Status:** version 0.2.3, experimental. 103 tools; 329 unit tests pass without AutoCAD. Many tools have run in live AutoCAD and some have not: check the [tool guide](docs/TOOLS.md) before relying on one. Windows only, imperial units.
 
 ## Contents
 1. [Purpose](#1-purpose)
@@ -21,17 +21,33 @@ Drive a running AutoCAD from Claude, in plain words: draw, edit, annotate, manag
 
 ShimmyCAD MCP is a **companion for drafters, not a replacement**. It explores how a drafter can hand the harder and more annoying CAD tasks to an AI model, while the drafter keeps control of the drawing and makes the design decisions.
 
-Every capability should answer two questions: *what annoying task does this remove*, and *how does the drafter check the result* (dimensions, layers, sheet output)?
-
-Walls, doors and windows are out of scope.
-
 ## 2. Quick start
 
+1. **Use a PC.** Windows only.
+2. **Open Claude.** Use the [Claude Desktop](https://claude.ai/download) app, signed in. If you do not have it, install it first.
 <!-- release:start -->
-**Only want to use it?** [Download version 0.2.1](downloads/ShimmyCAD-MCP-0.2.1.zip) (experimental), then follow the [user guide](docs/USER_GUIDE.md). See [Releases](Releases.md). The steps below install from source.
+3. **Download ShimmyCAD MCP (Stable Release).** [Download version 0.2.3](downloads/ShimmyCAD-MCP-0.2.3.zip).
 <!-- release:end -->
+4. **Install `ShimmyCAD.mcpb` as an extension.**
+   - **Unzip** the download: right-click it and choose **Extract All**. The file is named **`2 ShimmyCAD.mcpb`**.
+   - Double-click it and choose **Install**, **or**
+   - in Claude Desktop, go to **Settings > Desktop App (lower left corner) > Extensions > Advanced settings > Install Extension**, then pick the file or drag it in. Read the warning.
+5. **Open AutoCAD** 2026 or 2027. The full version, not AutoCAD LT.
+6. **Install `ShimmyBridge.dll` with `NETLOAD`.** This lets AutoCAD talk to Claude.
+   - In AutoCAD, type **`NETLOAD`** and pick the DLL in the unzipped folder: `ShimmyBridge.bundle\Contents\2026\` or `ShimmyBridge.bundle\Contents\2027\`, to match your AutoCAD. Keep the folder where it will stay. The DLL is not signed yet: if AutoCAD warns you, load it only if you got it from this project.
+   - Start it: type **`SHIMMYSTART`**.
+7. **In Claude, run `/mcp-check`.** Or ask: ***"Can you see ShimmyCAD MCP and AutoCAD via ShimmyBridge?"*** Claude should tell you your AutoCAD version and the open drawing.
+8. **In Claude, run `/mcp-guide`.** It draws sample sheets about the tools. Save your work first. It takes a few minutes: do not click in AutoCAD, switch drawings or close it until it finishes. If `/mcp-guide` is not recognised, ask *"Run mcp-guide"*.
 
-For a Windows PC.
+**Each time you open AutoCAD,** repeat step 6. To have AutoCAD load the plugin automatically, use the installer inside the zip: see the [user guide](docs/USER_GUIDE.md#install).
+
+> **Not yet tested from start to finish.** Use the `.mcpb`, not **Upload plugin**: this download is not a Claude plugin. If you uploaded an earlier one, remove it first.
+
+**Work on copies:** this changes real drawings. See [Safety and limits](#7-safety-and-limits), [Releases](Releases.md) and the [code signing policy](Releases.md#code-signing-policy).
+
+### Install from source
+
+For developers.
 
 **Install these first:**
 - AutoCAD 2027 or 2026 (the full product; AutoCAD LT is not supported)
@@ -65,7 +81,7 @@ To see what the script would do without changing anything, run `quick_start.bat 
 **Claude Code** (the script does this). By hand, from the project folder in PowerShell:
 
 ```powershell
-claude mcp add --scope user shimmy-acad2027 -- "$PWD\.venv\Scripts\python.exe" -m shimmy_acad
+claude mcp add --scope user shimmycad-mcp -- "$PWD\.venv\Scripts\python.exe" -m shimmy_acad
 claude mcp list
 ```
 
@@ -74,7 +90,7 @@ claude mcp list
 ```json
 {
   "mcpServers": {
-    "shimmy-acad2027": {
+    "shimmycad-mcp": {
       "command": "C:\\path\\to\\ShimmyCAD-MCP\\.venv\\Scripts\\python.exe",
       "args": ["-m", "shimmy_acad"]
     }
@@ -82,7 +98,7 @@ claude mcp list
 }
 ```
 
-The server keeps the name `shimmy-acad2027` for both AutoCAD years.
+The server is **ShimmyCAD MCP** (`shimmycad-mcp`) for both AutoCAD years.
 
 ### Every session after that
 1. Open AutoCAD.
@@ -135,14 +151,16 @@ Your active drawing
 | Claude | Claude Code or Claude Desktop | A Claude account is required |
 
 ### Allowed folders
-The project folder is always allowed. To allow more folders without a confirmation, set `SHIMMY_ALLOWED_ROOTS` (separate several with `;`).
+**From Claude (version 0.2.3 on):** each chat works in its own [project folder](#project-folders), and only that folder is allowed. The rest of this part is about download 0.2.2 and earlier, and about Python scripts that call the tools directly.
+
+The install folder is always allowed. To allow more folders without a confirmation, set `SHIMMY_ALLOWED_ROOTS` (separate several with `;`).
 
 - **Claude Desktop:** add `"env": { "SHIMMY_ALLOWED_ROOTS": "C:\\CAD\\Test Drawings" }` to the server entry.
 - **Claude Code:** remove the server, then add it again with `-e`:
 
 ```powershell
-claude mcp remove shimmy-acad2027 -s user
-claude mcp add --scope user shimmy-acad2027 -e "SHIMMY_ALLOWED_ROOTS=C:\CAD\Test Drawings" -- "$PWD\.venv\Scripts\python.exe" -m shimmy_acad
+claude mcp remove shimmycad-mcp -s user
+claude mcp add --scope user shimmycad-mcp -e "SHIMMY_ALLOWED_ROOTS=C:\CAD\Test Drawings" -- "$PWD\.venv\Scripts\python.exe" -m shimmy_acad
 ```
 
 ### Manual build and tests
@@ -195,7 +213,7 @@ Or double-click `tools\generate_guide_v4.bat`.
 
 The builder never reuses a label. Cell 045 is filled in on each build: time, AutoCAD version, plugin and server versions, tool count and output file name. To record the AI model or conversation there, set `SHIMMY_AI_MODEL` or `SHIMMY_AI_CONVERSATION` first. Never put personal details in them, because the guide is published.
 
-The published copy is `Template/MCP Guide - Latest.pdf`. After you replace it, run `.venv\Scripts\python.exe tools\make_previews.py` to refresh the web page images, and check the PDF for personal details.
+The published copy is `Template/MCP Guide - Latest.pdf`. The web page shows it in a PDF viewer. After you replace it, check it for personal details.
 
 After a build, check the PDF by eye. The status words on the sheets come from `tools/guide_cells.py` and `tools/guide_review.json`; they are set by review and are not measured by the build. Edit the sheet text in `guide_cells.py`. See the [tools schematic](tools/tools_schematic.md).
 
@@ -240,14 +258,21 @@ Every tool, its live-test status and the to-dos: **[docs/TOOLS.md](docs/TOOLS.md
 ### Protections in the code
 - **Local only.** The bridge listens on `127.0.0.1`, on a random port, and requires a new random token each run. It runs only after `SHIMMYSTART`.
 - **Input checks.** Many values, such as names, points, colours, lineweights and sizes, are checked before they reach AutoCAD.
-- **Folder rules.** Opening, saving to a new path, reading another drawing's blocks, PDF output and attaching files need `confirm_outside_root` outside the allowed folders. Xref, image and PDF attach allow only the project folder without it.
+- **Folder rules.** Opening, saving to a new path, reading another drawing's blocks, PDF output and attaching files need `confirm_outside_root` outside the allowed folders.
 - **Confirm flags.** Required to erase an object, close without saving, erase originals when making a block or revision cloud, redefine a block, bind or detach an xref, start the guide build, and send a raw command.
+
+### Project folders
+From version 0.2.3.
+- Before a chat's first change or file action, Claude asks where project folders should go (once; it is remembered) and what to call this chat's project. The default is `Project_YYMMDD`; you can use your own naming.
+- Files are used inside that project folder. Anything elsewhere needs `confirm_outside_root`.
+- A drawing can be changed only when it sits in the project folder: save a new drawing there first. For a drawing from elsewhere, save a copy into the project, then open the copy. Otherwise Claude needs your agreement (`confirm_outside_drawing`).
+- Limits: the server is not told when a chat starts. It relies on Claude passing the right `project_id`, and Claude sets the confirm flags itself. Reading the active drawing needs no project. The check happens just before a change, so do not switch drawings while Claude is working.
 
 ### What is not protected
 - **Claude sets the confirm flags itself.** The tools tell it to ask you first, but the code cannot know that it did. Your real control is Claude's tool permission prompt: **do not auto-approve destructive tools.**
 - **Many edits need no confirm flag:** trim, extend, break, fillet, chamfer, move, find and replace (across all layouts by default), layer changes, block attributes and page setups.
-- **Saving has no folder check.** `acad_save`, and `acad_close` with `save=true`, overwrite the drawing's current file wherever it is.
-- **One review-sheet input is unchecked:** the optional `results_json` file read by `acad_export_sheet_pdf` can be anywhere.
+- **Saving overwrites without asking inside the allowed folders.** `acad_save`, and `acad_close` with `save=true`, need `confirm_outside_root` only when the drawing's file is outside them.
+- **Download 0.2.2 and earlier:** Save can write the active drawing over another drawing, after the plugin has opened or saved a file. Use AutoCAD's own save, or `acad_save_as` with the intended path. Fixed in 0.2.3.
 - **"Ask once per file"** is a working rule in [CLAUDE.md](CLAUDE.md) for development in this folder. It is not enforced by the server.
 - **The token file** can be read by programs running under your Windows account.
 - **Drawing content goes to Claude.** Anything the tools read is sent to the AI service. Check client confidentiality terms first. Treat text inside drawings you did not make as untrusted.
@@ -282,7 +307,7 @@ Scope, design decisions, the repository layout and a breakdown of the files: **[
 
 ## 9. Version
 
-Current package version: **0.2.1**. History: **[CHANGELOG.md](CHANGELOG.md)** · Open work: [todo.md](todo.md)
+Current package version: **0.2.3**. History: **[CHANGELOG.md](CHANGELOG.md)** · Open work: [todo.md](todo.md)
 
 ## License
 

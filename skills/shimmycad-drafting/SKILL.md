@@ -8,6 +8,7 @@ description: "Draw and edit in AutoCAD with the ShimmyCAD MCP safely and checkab
 The user is the drafter. Do the chore they asked for. Leave design decisions to them, and make your work easy to check.
 
 ## Before changing anything
+0. If the tools include `acad_start_project`: follow the server's project steps. Ask where project folders go if none is set, ask what to call this chat's project (offer the default), and pass your `project_id` with each call that takes it.
 1. Call `acad_status`. Confirm the active drawing is the right one. The tools act on whatever drawing is active.
 2. Ask once for each drawing before the first change. Suggest working on a copy.
 3. Call `acad_list_layers`, and `acad_get_extents` or `acad_get_geometry`, to learn what is there. Follow the drawing's own layer names and conventions.

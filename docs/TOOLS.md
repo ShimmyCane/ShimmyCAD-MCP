@@ -1,6 +1,6 @@
 # Tool guide
 
-99 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+103 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
@@ -20,6 +20,17 @@ Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 - Layers, linetypes and text styles must exist before you use them.
 - `confirm=true` and `confirm_outside_root=true` are described in [Safety and limits](../README.md#7-safety-and-limits).
 
+## Project folders
+
+From version 0.2.3. When Claude calls the tools, each chat works in its own project folder. Tools that change a drawing or use a file take the chat's `project_id`. A drawing can be changed only when it sits in that folder, unless you agree otherwise. Read-only tools need no project. See [Safety and limits](../README.md#7-safety-and-limits).
+
+| Tool | What it does | Status |
+|---|---|---|
+| `acad_project_status` | The remembered main folder, the default project name and existing project names | Live |
+| `acad_set_projects_folder` | Set the main folder for projects. Needs your choice | Live |
+| `acad_start_project` | Make or continue a project folder (default `Project_YYMMDD`, or your own name) | Live |
+| `acad_rename_project` | Rename a project folder. Needs your agreement | Live |
+
 ## Connection, files and drawings
 
 | Tool | What it does | Status |
@@ -28,10 +39,10 @@ Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 | `acad_status` | AutoCAD version, open drawings, active drawing | Live |
 | `acad_diagnostics` | File paths, log locations, versions, plugin log tail | Live |
 | `acad_new_drawing` | Start a blank drawing from `acad.dwt` | Live |
-| `acad_open` | Open a `.dwg` | Unverified |
-| `acad_save` | Save the active drawing | Unverified |
+| `acad_open` | Open a `.dwg` | Live |
+| `acad_save` | Save the active drawing. Needs a confirmation outside the allowed folders | Live |
 | `acad_save_as` | Save to a new `.dwg` path | Live |
-| `acad_close` | Close the active drawing (`confirm` if not saving) | Unverified |
+| `acad_close` | Close the active drawing (`confirm` if not saving) | Live |
 | `acad_list_open_drawings` | List open drawings | Live |
 | `acad_activate_drawing` | Switch the active drawing by file name | Unverified |
 | `acad_regen` | Regenerate the display | Unverified |
@@ -60,8 +71,8 @@ Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 | `acad_add_polyarc` | Arc drawn as a polyline | Live |
 | `acad_add_spline` | Spline through fit points | Live |
 | `acad_add_hatch` | Pattern or solid hatch on a closed polyline | Live |
-| `acad_add_associative_hatch` | Hatch linked to its boundary, with optional islands | Partial: creates; following a moved boundary is unreliable |
-| `acad_refresh_hatch` | Rebuild a hatch from its moved boundary | Partial: see the note on hatch follow in [to-dos](#tool-to-dos) |
+| `acad_add_associative_hatch` | Hatch linked to its boundary, with optional islands | Partial: creates; did not follow a moved boundary by itself in two live tests |
+| `acad_refresh_hatch` | Rebuild a hatch from its moved boundary | Live |
 | `acad_evaluate_hatch` | Re-evaluate a hatch and report its loops | Live |
 | `acad_convert_revision_cloud` | Turn a closed polyline into a revision cloud | Partial: ran, appearance not checked |
 
@@ -109,10 +120,10 @@ Query and select tools work on model space unless the tool takes a space or layo
 | `acad_count_entities` | Count objects by type and layer | Live |
 | `acad_get_extents` | Bounding box of model space | Live |
 | `acad_entity_extents` | Bounding box of one object | Live |
-| `acad_query_properties` | Properties of one object | Unverified |
-| `acad_quick_select` | Select by window, crossing, all or a handle list | Unverified |
-| `acad_select_by_properties` | Select by type, layer, colour, linetype or weight | Unverified |
-| `acad_deselect` | Remove matching objects from a handle list | Unverified |
+| `acad_query_properties` | Properties of one object | Live |
+| `acad_quick_select` | Select by window, crossing, all or a handle list | Live |
+| `acad_select_by_properties` | Select by type, layer, colour, linetype or weight | Live |
+| `acad_deselect` | Remove matching objects from a handle list | Live |
 
 ## Blocks
 
@@ -125,8 +136,8 @@ Query and select tools work on model space unless the tool takes a space or layo
 | `acad_get_attributes` | Read block attributes | Unverified |
 | `acad_set_attributes` | Change block attributes | Unverified |
 | `acad_list_library` | List drawings in `library/` | Unverified |
-| `acad_list_file_blocks` | List blocks in another drawing | Unverified |
-| `acad_import_block` | Import a block from another drawing | Unverified |
+| `acad_list_file_blocks` | List blocks in another drawing | Live |
+| `acad_import_block` | Import a block from another drawing | Live |
 
 ## Xrefs, images and PDF underlays
 
@@ -185,12 +196,9 @@ There are no tools to rename or delete a layout.
 The full backlog is in [todo.md](../todo.md).
 
 ### Test next
-- File tools: `acad_open`, `acad_save`, `acad_close`.
-- Block attributes and library: `acad_get_attributes`, `acad_set_attributes`, `acad_list_file_blocks`, `acad_import_block`, `acad_list_library`.
-- Selection: `acad_quick_select`, `acad_select_by_properties`, `acad_deselect`, `acad_query_properties`.
+- Block attributes and library: `acad_get_attributes`, `acad_set_attributes` (needs a drawing with an attribute block), `acad_list_library` with files in it.
 - Others: `acad_activate_drawing`, `acad_regen`, `acad_list_images`, `acad_get_page_setup`, `acad_set_page_setup`, `acad_layout_info`.
 - Check by eye: fillet and trim on lines, transparency, revision cloud.
-- Hatch follow: the records mark it both "DONE LIVE" (with `acad_refresh_hatch`) and "parked". Retest and settle it.
 - `acad_send_command`: needs the owner's decision to turn the flag on first.
 
 ### Not built

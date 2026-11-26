@@ -30,8 +30,7 @@ Retired files are not kept here: they are moved to `archive/` (see `archive/READ
 | File | Status | Role |
 |---|---|---|
 | `make_site.py` | current | Builds `index.html` from the Markdown files. |
-| `make_release.py` | current | Builds the user download in `downloads/`, then updates `Releases.md`, `README.md`, the guide previews and `index.html`. |
-| `make_previews.py` | current | Renders `Template/MCP Guide - Latest.pdf` to `assets/guide/page-N.png` for `index.html`. Run it after the PDF changes. |
+| `make_release.py` | current | Builds the user download in `downloads/`, then updates `Releases.md`, `README.md` and `index.html`. |
 
 The start-up scripts, the AutoLISP loader and the old redeploy script are retired. Type `NETLOAD`, then `SHIMMYSTART`.
 

@@ -1,6 +1,6 @@
 # ShimmyCAD MCP — Schematic (v0.3, 2026-11-25)
 
-**Status:** Version 0.2.1, experimental. Built and unit-tested (283 tests). Live-tested through the bridge in AutoCAD; per-tool status is in `docs/TOOLS.md`. Guide development ended with V3.01. The next use is testing the tools on architectural work. Open work is in `todo.md`.
+**Status:** Version 0.2.3, experimental. Built and unit-tested (329 tests). Live-tested through the bridge in AutoCAD; per-tool status is in `docs/TOOLS.md`. Guide development ended with V3.01. The next use is testing the tools on architectural work. Open work is in `todo.md`.
 
 ## Purpose
 A **companion for drafters**, not a replacement. The aim is to explore how a drafter can hand the harder and more annoying CAD tasks to an LLM through a CAD MCP, while the drafter keeps control of the drawing and makes the design decisions. This project does not try to delegate CAD work to an AI in full. Others will get there first; the question here is which tasks are worth delegating, and how to keep them checkable.
@@ -60,7 +60,7 @@ ShimmyCAD-MCP/
 ├── tools/                   guide builder, reload scripts, preview maker
 ├── docs/                    tool guide, troubleshooting, development history
 ├── skills/                  public Claude skills for other users
-├── assets/guide/            guide page images for index.html
+├── assets/site/             style sheet, script and fonts for the web page
 ├── Template/                published guide PDF (template drawings are local only)
 ├── library/                 block library folder
 ├── research/                notes on other AutoCAD MCP projects
@@ -107,6 +107,7 @@ ShimmyCAD-MCP/
 |---|---|
 | `server.py` | All MCP tools; every call is logged |
 | `policy.py` | Input checks and folder rules |
+| `projects.py` | The main project folder and each chat's project |
 | `bridge_client.py` | Talks to the plugin |
 | `sheet.py` | Renders the review sheet (PDF or PNG) |
 | `guide.py` | Older tool-list guide (`acad_make_guide`) |
@@ -121,7 +122,7 @@ ShimmyCAD-MCP/
 - `fixtures/` — synthetic image and PDF
 
 ### `tools/`
-Guide builder (`make_guide_dwg_v4.py` with its helpers and data), `reload_cad_2026.bat` and `reload_cad_2027.bat` (both use `reload_cad.bat`), `make_previews.py` (guide sheet images), `make_site.py` (builds `index.html`), `make_release.py` (builds the user download). Status of each: `tools/tools_schematic.md`.
+Guide builder (`make_guide_dwg_v4.py` with its helpers and data), `reload_cad_2026.bat` and `reload_cad_2027.bat` (both use `reload_cad.bat`), `make_site.py` (builds `index.html`), `make_release.py` (builds the user download). Status of each: `tools/tools_schematic.md`.
 
 ### `packaging/`
 - `mcpb/` — manifest, dependency list and entry point of the Claude Desktop extension
@@ -139,7 +140,7 @@ Guide builder (`make_guide_dwg_v4.py` with its helpers and data), `reload_cad_20
 
 ### Other folders
 - `skills/` — public skills; start at `skills/Skills.md`
-- `assets/guide/` — one image per guide sheet
+- `assets/site/` — `site.css`, `site.js` and the fonts with their licences
 - `Template/` — `MCP Guide - Latest.pdf`, the published guide
 - `library/` — drawings for `acad_list_library` (DWGs are not committed)
 - `research/` — `autocad_mcp_references.md`

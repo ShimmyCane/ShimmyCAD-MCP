@@ -109,19 +109,29 @@ echo   OK (delete the plugin bin folder, or use tools\reload_cad_%YEAR%.bat, to 
 echo [4/5] Claude Code link
 where claude >nul 2>&1
 if errorlevel 1 goto no_claude
-call claude mcp get shimmy-acad2027 > "%TEMP%\shimmy_mcp_get.txt" 2>&1
+rem The server used to be registered under another name. Offer to remove that entry, so that there are not two.
+set "OLD_NAME=shimmy-acad2027"
+call claude mcp get %OLD_NAME% >nul 2>&1
+if errorlevel 1 goto new_name
+echo   WARNING: Claude Code still has the old entry %OLD_NAME%.
+if defined CHECK goto new_name
+set "ANSWER=N"
+set /p "ANSWER=  Remove the old entry? [y/N] "
+if /I "%ANSWER%"=="y" call claude mcp remove %OLD_NAME% -s user
+:new_name
+call claude mcp get shimmycad-mcp > "%TEMP%\shimmy_mcp_get.txt" 2>&1
 if errorlevel 1 goto register
 powershell -NoProfile -Command "$t = (Get-Content -Raw (Join-Path $env:TEMP 'shimmy_mcp_get.txt')).Replace('/','\'); if ($t.ToLower().Contains($env:PY.ToLower())) { exit 0 } else { exit 1 }"
 if not errorlevel 1 echo   OK& goto step5
-echo   WARNING: Claude Code has shimmy-acad2027 registered from another folder.
+echo   WARNING: Claude Code has shimmycad-mcp registered from another folder.
 if defined CHECK goto step5
 set "ANSWER=N"
 set /p "ANSWER=  Point it at this folder instead? [y/N] "
 if /I not "%ANSWER%"=="y" echo   Left unchanged.& goto step5
-call claude mcp remove shimmy-acad2027 -s user
+call claude mcp remove shimmycad-mcp -s user
 :register
-if defined CHECK echo   TODO: shimmy-acad2027 will be registered.& goto step5
-call claude mcp add --scope user shimmy-acad2027 -- "%PY%" -m shimmy_acad
+if defined CHECK echo   TODO: shimmycad-mcp will be registered.& goto step5
+call claude mcp add --scope user shimmycad-mcp -- "%PY%" -m shimmy_acad
 if errorlevel 1 echo   FAILED: claude mcp add.& goto fail
 echo   Registered. Restart any open Claude Code session.
 goto step5

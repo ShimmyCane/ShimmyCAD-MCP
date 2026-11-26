@@ -45,7 +45,9 @@ def start() -> dict[str, Any]:
     if is_running():
         raise RuntimeError("A guide build is already running. Check it with acad_mcp_guide_status.")
 
-    output = output_root()
+    # From a chat, the guide goes into that chat's project folder.
+    chat = policy.chat_project()
+    output = chat / "MCP Guide" if chat else output_root()
     output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["SHIMMY_GUIDE_OUTPUT"] = str(output)

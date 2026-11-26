@@ -1,10 +1,11 @@
-"""Input checks and file-access policy for the Shimmy ACAD2027 MCP server.
+"""Input checks and file-access policy for the ShimmyCAD MCP server.
 
 Everything here runs before a request reaches AutoCAD, so bad input never touches a drawing.
 """
 
 from __future__ import annotations
 
+import contextvars
 import math
 import os
 import re
@@ -36,16 +37,35 @@ class PolicyError(ValueError):
 
 
 def project_root() -> Path:
-    """The Shimmy ACAD2027 MCP project folder: server/shimmy_acad/policy.py -> project root."""
+    """The ShimmyCAD MCP project folder: server/shimmy_acad/policy.py -> project root."""
     return Path(__file__).resolve().parents[2]
 
 
-def allowed_roots() -> list[Path]:
-    """Folders where drawings may be opened or saved without an extra confirmation.
+# Set while a tool call from an MCP client runs: that chat's project folder.
+_chat_project: contextvars.ContextVar[Path | None] = contextvars.ContextVar("shimmy_chat_project", default=None)
 
-    Defaults to the project folder. Add test folders with SHIMMY_ALLOWED_ROOTS
-    (separated by ';'). Only add folders you trust.
+
+def set_chat_project(folder: Path | None) -> contextvars.Token:
+    return _chat_project.set(folder)
+
+
+def reset_chat_project(token: contextvars.Token) -> None:
+    _chat_project.reset(token)
+
+
+def chat_project() -> Path | None:
+    return _chat_project.get()
+
+
+def allowed_roots() -> list[Path]:
+    """Folders where files may be used without an extra confirmation.
+
+    During a call from an MCP client with a project, that project folder and nothing else. For Python callers
+    (tests, the guide builder): this install folder, plus SHIMMY_ALLOWED_ROOTS (separated by ';').
     """
+    chat = chat_project()
+    if chat is not None:
+        return [chat.resolve()]
     roots = [project_root()]
     extra = os.environ.get("SHIMMY_ALLOWED_ROOTS", "")
     for item in extra.split(";"):
@@ -61,6 +81,14 @@ def _is_inside(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def is_inside(path: Path, root: Path) -> bool:
+    return _is_inside(Path(path).resolve(), Path(root).resolve())
+
+
+def is_allowed(path: Path) -> bool:
+    return any(is_inside(path, root) for root in allowed_roots())
 
 
 def check_dwg_path(
