@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, log as shimmy_log, policy, projects, review_depth, tool_groups
+from . import __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -111,7 +111,7 @@ NO_PROJECT_NEEDED = frozenset({
     "acad_get_extents", "acad_get_geometry", "acad_entity_extents", "acad_list_blocks", "acad_list_library",
     "acad_list_images", "acad_get_attributes", "acad_quick_select", "acad_select_by_properties", "acad_deselect",
     "acad_query_properties", "acad_mcp_guide_status", "acad_project_status", "acad_set_projects_folder",
-    "acad_start_project", "acad_rename_project", "acad_review_depth",
+    "acad_start_project", "acad_rename_project", "acad_review_depth", "acad_find_tool",
 })
 # Tools that need a project but not an active drawing inside it: they make, open, switch or save drawings (with their
 # own folder checks), or do not touch the active drawing.
@@ -221,6 +221,27 @@ def acad_review_depth(depth: str | None = None) -> dict[str, Any]:
         raise RuntimeError(str(exc)) from exc
     return {"depth": saved, "saved_to": str(review_depth.settings_file()),
             "note": "An environment variable, if set, overrides the saved depth."}
+
+
+@tool()
+def acad_find_tool(query: str, limit: int = 8) -> dict[str, Any]:
+    """Find the tool for a job. Give a drafter's words ('round a corner', 'revision cloud') or an AutoCAD command
+    name ('FILLET', 'PLINE'). Returns the best matches with their ribbon tab and panel, and whether each is loaded in
+    this server (SHIMMY_TOOL_GROUPS). Does not touch AutoCAD."""
+    if not query or not query.strip():
+        raise RuntimeError("Say what you want to do, for example 'round a corner' or 'FILLET'.")
+    matches = ribbon.find(query, TOOL_DOCS, max(1, min(int(limit), 25)))
+    for m in matches:
+        m["group"] = tool_groups.group_of(m["tool"])
+        m["loaded"] = tool_groups.enabled(m["tool"])
+    missing = sorted({m["group"] for m in matches if not m["loaded"]})
+    out: dict[str, Any] = {"query": query, "matches": matches}
+    if not matches:
+        out["note"] = "Nothing matched. Try the AutoCAD command name, or a shorter phrase."
+    elif missing:
+        out["note"] = ("Some matches are not loaded. To load them, set SHIMMY_TOOL_GROUPS to include: "
+                       + ", ".join(missing) + " (with core).")
+    return out
 
 
 @tool()

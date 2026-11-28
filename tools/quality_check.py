@@ -103,6 +103,30 @@ def quick() -> Report:
             leaks.append(f"{path.relative_to(ROOT)}: local user path")
     rep.check("No e-mail addresses or local user paths in tracked files", not leaks, "; ".join(leaks[:5]))
 
+    import build_ribbon  # noqa: E402  (tools/ is on the path when this file runs)
+
+    current = (ROOT / "docs" / "ribbon.json").read_text(encoding="utf-8") if (ROOT / "docs" / "ribbon.json").is_file() else ""
+    rep.check("docs/ribbon.json matches server/shimmy_acad/ribbon.py", current == build_ribbon.build(),
+              "run: python tools/build_ribbon.py")
+
+    broken = []
+    doc_files = [ROOT / "AGENTS.md", ROOT / "README.md", *sorted((ROOT / "docs" / "start").glob("*.md")),
+                 ROOT / "docs" / "LIMITS.md", ROOT / "docs" / "OTHER_LLMS.md", ROOT / "docs" / "TOOLS.md",
+                 ROOT / "docs" / "TESTING_OFFLINE.md", ROOT / "docs" / "REVIEW_MODE.md", ROOT / "docs" / "UPDATES.md",
+                 ROOT / "docs" / "MANUAL_CHECKS.md"]
+    link = re.compile(r"\]\(([^)\s]+)\)")
+    for doc in doc_files:
+        if not doc.is_file():
+            broken.append(f"{doc.relative_to(ROOT)} is missing")
+            continue
+        for target in link.findall(doc.read_text(encoding="utf-8")):
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            path = target.split("#", 1)[0]
+            if path and not (doc.parent / path).exists():
+                broken.append(f"{doc.relative_to(ROOT)} -> {path}")
+    rep.check("Links in the newcomer and model docs resolve", not broken, "; ".join(broken[:5]))
+
     save = rep.save()
     print(f"\nSummary written to {save}")
     return rep

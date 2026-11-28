@@ -19,7 +19,7 @@ GROUPS: dict[str, frozenset[str]] = {
         "acad_start_project", "acad_rename_project", "acad_list_open_drawings", "acad_activate_drawing",
         "acad_open", "acad_save", "acad_save_as", "acad_close", "acad_new_drawing", "acad_regen",
         "acad_list_layers", "acad_create_layer", "acad_set_layer", "acad_change_layer", "acad_set_layer_plot",
-        "acad_review_depth",
+        "acad_review_depth", "acad_find_tool",
     }),
     "draw": frozenset({
         "acad_add_line", "acad_add_polyline", "acad_add_polyarc", "acad_add_spline", "acad_add_circle",
