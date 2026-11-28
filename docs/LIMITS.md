@@ -53,7 +53,6 @@ means it ran but part of its result is unchecked; **Unverified** means it is bui
 
 ## Testing limits
 
-- Unit tests run without AutoCAD. Seven tests need the optional `matplotlib` package and fail without it. Three tests for
-  the outside-folder save rule currently fail. See `todo.md`.
+- Unit tests run without AutoCAD. Seven tests need the optional `matplotlib` package and fail without it. The rest pass.
 - Offline tests use a fake plug-in. They show the server side works; they do not show what AutoCAD draws. See
   [Testing without AutoCAD](TESTING_OFFLINE.md).

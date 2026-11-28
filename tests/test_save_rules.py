@@ -67,3 +67,22 @@ def test_close_without_saving_does_not_ask_for_status(monkeypatch):
     calls = bridge(monkeypatch, {})
     server.acad_close(confirm=True)
     assert calls == ["close_drawing"]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("C:\\Drawings\\a.dwg", True),
+    ("c:/drawings/a.dwg", True),
+    ("\\\\server\\share\\a.dwg", True),
+    ("/tmp/a.dwg", True),
+    ("Drawing1.dwg", False),
+    ("drawings\\a.dwg", False),
+])
+def test_absolute_paths_are_recognised_on_every_platform(text, expected):
+    assert policy.is_absolute_path(text) is expected
+
+
+def test_a_windows_path_is_never_inside_a_folder_on_another_system(monkeypatch):
+    # Before the fix, a Windows path resolved under the current folder and was allowed.
+    monkeypatch.setattr(policy, "allowed_roots", lambda: [policy.project_root()])
+    with pytest.raises(policy.PolicyError, match="outside the allowed folders"):
+        policy.check_dwg_path("Q:\\elsewhere\\plan.dwg", must_exist=False, confirm_outside_root=False)

@@ -131,7 +131,7 @@ def _drawing_outside(folder: Path) -> str | None:
     else:  # an older plugin: trust only a drawing's own file
         own = status.get("active_path") or ""
         target = own if ntpath.basename(own).lower() == ntpath.basename(active).lower() else None
-    if ntpath.isabs(active) and not policy.is_inside(Path(active), folder):
+    if policy.is_absolute_path(active) and not policy.is_inside(Path(active), folder):
         # AutoCAD's own Save would write that file, even after a copy was saved into the project.
         return f"The active drawing is the file '{active}', outside this chat's project folder '{folder}'."
     if not target or not policy.is_inside(Path(target), folder):

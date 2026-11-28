@@ -86,7 +86,6 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
   releases, or generate it on GitHub.
 
 ## Setup and scripts
-- Three unit tests fail before and after this round: `test_projects.py::test_an_outside_file_stays_outside_even_with_a_copy_saved_in_the_project` and two cases in `test_save_rules.py::test_outside_needs_confirm_and_names_the_file`. These touch the outside-folder save rule, so check the code and the tests together.
 - `tests/live_suite_2027.py` and `acad_diagnostics` still assume older paths and file lists; review them.
 - This PC: Claude Code still runs the server from the old project folder. Repoint it with `quick_start.bat`.
 - Two AutoCAD windows share one connection file, and stopping the bridge in one deletes it. Consider one

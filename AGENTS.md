@@ -17,7 +17,7 @@ for drafters, not a replacement. Imperial units. No walls, doors or windows.
 ## Commands
 
 ```bash
-python -m pytest -q                       # unit tests (7 need matplotlib; 3 known failures, see todo.md)
+python -m pytest -q                       # unit tests (7 need matplotlib; the rest pass)
 python tools/quality_check.py quick       # no AutoCAD: compile, tests, groups, docs, privacy scan
 python tools/build_ribbon.py              # regenerate docs/ribbon.json after changing ribbon.py
 python tools/build_ribbon.py --check      # fail if docs/ribbon.json is out of date
