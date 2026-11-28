@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, log as shimmy_log, policy, projects
+from . import __version__, log as shimmy_log, policy, projects, review_depth, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -78,6 +78,10 @@ def _traced(func: F) -> F:
                       (time.perf_counter() - started) * 1000, exc, exc_info=True)
             raise RuntimeError(f"Unexpected error in {func.__module__}.{func.__name__}: {exc}. "
                                f"See {shimmy_log.log_path()}") from exc
+        if isinstance(result, dict):
+            verdict = review_depth.assess(func.__name__, result, review_depth.current_depth())
+            if verdict:
+                result = {**result, "review": verdict}
         log.debug("tool %s ok in %.0f ms", func.__name__, (time.perf_counter() - started) * 1000)
         return result
 
@@ -107,7 +111,7 @@ NO_PROJECT_NEEDED = frozenset({
     "acad_get_extents", "acad_get_geometry", "acad_entity_extents", "acad_list_blocks", "acad_list_library",
     "acad_list_images", "acad_get_attributes", "acad_quick_select", "acad_select_by_properties", "acad_deselect",
     "acad_query_properties", "acad_mcp_guide_status", "acad_project_status", "acad_set_projects_folder",
-    "acad_start_project", "acad_rename_project",
+    "acad_start_project", "acad_rename_project", "acad_review_depth",
 })
 # Tools that need a project but not an active drawing inside it: they make, open, switch or save drawings (with their
 # own folder checks), or do not touch the active drawing.
@@ -182,7 +186,8 @@ def tool() -> Callable[[F], F]:
     def decorator(func: F) -> F:
         TOOL_DOCS[func.__name__] = func.__doc__ or ""
         traced = _traced(func)
-        mcp.tool()(_explained(_in_project(traced)))
+        if tool_groups.enabled(func.__name__):  # tools in groups the user did not load are not offered to Claude
+            mcp.tool()(_explained(_in_project(traced)))
         return traced
 
     return decorator
@@ -203,6 +208,20 @@ def _drop_none(d: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------- Connection and diagnostics ----------
+
+@tool()
+def acad_review_depth(depth: str | None = None) -> dict[str, Any]:
+    """Set or show how carefully results are checked: off, quick (the default), standard or deep. Saved for next
+    time. Does not touch AutoCAD. Without a value, shows the current depth and the choices."""
+    if depth is None:
+        return {"depth": review_depth.current_depth(), "choices": list(review_depth.DEPTHS)}
+    try:
+        saved = review_depth.set_depth(depth.strip().lower())
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    return {"depth": saved, "saved_to": str(review_depth.settings_file()),
+            "note": "An environment variable, if set, overrides the saved depth."}
+
 
 @tool()
 def acad_ping() -> dict[str, Any]:

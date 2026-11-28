@@ -20,6 +20,12 @@ Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 - Layers, linetypes and text styles must exist before you use them.
 - `confirm=true` and `confirm_outside_root=true` are described in [Safety and limits](../README.md#7-safety-and-limits).
 
+## Tool groups and review depth
+
+Load fewer tools to save tokens: set `SHIMMY_TOOL_GROUPS` (for example `core,draw`). The default loads all.
+Each result can also carry a `review` field with flags and a heuristic confidence, set by `acad_review_depth`.
+See [Testing without AutoCAD](TESTING_OFFLINE.md) for the numbers and limits.
+
 ## Project folders
 
 From version 0.2.3. When Claude calls the tools, each chat works in its own project folder. Tools that change a drawing or use a file take the chat's `project_id`. A drawing can be changed only when it sits in that folder, unless you agree otherwise. Read-only tools need no project. See [Safety and limits](../README.md#7-safety-and-limits).
