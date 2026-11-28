@@ -1,6 +1,6 @@
 # Tool guide
 
-103 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+104 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
