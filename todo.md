@@ -20,7 +20,12 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Review mode: confirm the layer names (`NCP-DELETE`, `GAI-NEW-REV-CLOUD`, or `MCP`/`AI`) and the round numbers. See `docs/REVIEW_MODE.md`.
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
 - Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject). Track moves and edits.
-- Sheet sets: live-test `acad_sheet_index`; decide on the real Sheet Set Manager. See `docs/SHEET_SETS.md`.
+- Review mode REMINDER: moves, edits and erases inside other tools (fillet, trim, redefine) are NOT tracked yet. Build it.
+- Review mode: the plug-in has no `delete_layer`; accept tells the user to delete the empty layers by hand. Add the handler.
+- Sheet sets: live-test `acad_sheetset_probe`, `acad_sheetset_list`, `acad_sheet_index` and the table styles. See `docs/SHEET_SETS.md`.
+- Sheet sets: write side of the real Sheet Set Manager (add sheet, number, title) once the read side works.
+- Sheet profiles: let a company profile drive layout parsing once real profiles exist. Template is `profiles/default.json`.
+- MCP Guide: show review mode and sheet sets in the guide drawing once both are live-tested.
 - MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.
 - Update check: decide where the release list is hosted and whether it is signed. See `docs/UPDATES.md`.
 - Update check: wire `server/shimmy_acad/updates.py` into the server, add the install script, and write the list in `tools/make_release.py`.

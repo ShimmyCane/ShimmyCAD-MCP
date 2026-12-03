@@ -139,6 +139,11 @@ ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     # Sheet index (this server's own; not the Sheet Set Manager)
     ("acad_sheet_index", "View", "Sheet index", "", "sheet index; sheet list; list of sheets; drawing index; sheet numbers; sheet set"),
     ("acad_sheet_index_table", "View", "Sheet index", "", "sheet index table; drawing list table; sheet schedule; index on cover sheet"),
+    ("acad_sheet_profile", "View", "Sheet index", "", "sheet numbering profile; company profile; numbering convention; sheet number formats"),
+    ("acad_sheetset_probe", "View", "Sheet set", "SHEETSET", "sheet set manager available; check sheet set manager"),
+    ("acad_sheetset_list", "View", "Sheet set", "SHEETSET", "list sheets in a dst; sheet set file; open sheet set; dst sheets"),
+    ("acad_dst_inspect", "View", "Sheet set", "SHEETSET", "inspect dst file; dst format; look at sheet set file"),
+    ("acad_list_table_styles", "Annotate", "Tables", "TABLESTYLE", "table styles; list table styles; table style names"),
 )
 
 

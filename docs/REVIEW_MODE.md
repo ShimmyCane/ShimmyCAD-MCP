@@ -1,6 +1,6 @@
 # Review mode (design, not built yet)
 
-Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Not tracked yet: moves and edits, and erases inside other tools (fillet, trim and so on). The plug-in has no `delete_layer` method yet: accept still erases the entities and reports the empty layers it left. Back to the [tool guide](TOOLS.md).
+Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Not tracked yet: moves and edits, and erases inside other tools (fillet, trim and so on). The plug-in has no `delete_layer` method yet: accept still erases the entities, then asks you to delete the empty layers by hand (the reply lists them in `ask_user`). Back to the [tool guide](TOOLS.md).
 
 ## What it does
 

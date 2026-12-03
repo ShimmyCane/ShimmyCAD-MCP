@@ -42,3 +42,46 @@ def test_sidecar_round_trip_and_refuses_bad_field(tmp_path):
     assert sheetset.load_sidecar(p)["A-101"]["revision"] == "A"
     with pytest.raises(ValueError):
         sheetset.apply_titles({}, {"A-101": {"colour": "red"}})
+
+
+# ----- profiles and .dst -----
+from shimmy_acad import dst, sheet_profiles as sp  # noqa: E402
+
+
+def test_profile_does_not_double_count_the_same_drawing():
+    prof = sp.template("t")
+    rows = [{"number": "A-101", "title": "Plan"}, {"number": "A-501", "title": "Details"}, {"number": "1-01", "title": "Site"}]
+    sp.observe(prof, rows, "Demo.dwg")
+    sp.observe(prof, rows, "Demo.dwg")
+    assert prof["formats_seen"] == {"letter-number": 2, "number-number": 1}
+    assert prof["ranges"]["A-5xx"]["titles"] == ["Details"]
+
+
+def test_profile_save_load_and_bad_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    prof = sp.set_meaning(sp.template("acme"), "A-5xx", "details")
+    sp.save(prof)
+    assert sp.load("acme")["meanings"]["A-5xx"] == "details"
+    with pytest.raises(ValueError):
+        sp.path_for("../evil")
+
+
+def test_shipped_template_is_empty():
+    data = json.loads((Path(__file__).parent.parent / "profiles" / "default.json").read_text())
+    assert data["ranges"] == {} and data["company"] == "" and data["sources"] == {}
+
+
+def test_number_number_layouts_parse():
+    assert sheetset.parse_layout("1-01 Site Plan") == ("1-01", "Site Plan")
+
+
+def test_dst_inspect_reports_and_never_writes(tmp_path):
+    f = tmp_path / "Set.dst"
+    f.write_text('<?xml version="1.0"?><SheetSet><Sheet/><Sheet/></SheetSet>')
+    before = f.read_bytes()
+    out = dst.inspect(f)
+    assert out["format"] == "xml" and out["top_tags"]["Sheet"] == 2 and f.read_bytes() == before
+    f.write_bytes(b"\x00\x01binary")
+    assert dst.inspect(f)["format"] == "binary"
+    with pytest.raises(ValueError):
+        dst.inspect(tmp_path / "x.dwg")

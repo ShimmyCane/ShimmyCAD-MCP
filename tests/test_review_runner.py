@@ -111,3 +111,10 @@ def test_cloud_scales_with_size():
     small = rr.cloud_shape((0, 0, 2, 1))[4]
     big = rr.cloud_shape((0, 0, 200, 100))[4]
     assert small < big <= 12.0
+
+
+def test_manual_layer_message_names_the_layers():
+    from shimmy_acad import server
+    out = server._manual_layers({"layers_left": ["NCP-DELETE-2026-12-03-1"]})
+    assert "NCP-DELETE-2026-12-03-1" in out["ask_user"] and "delete" in out["ask_user"].lower()
+    assert "ask_user" not in server._manual_layers({"layers_left": []})

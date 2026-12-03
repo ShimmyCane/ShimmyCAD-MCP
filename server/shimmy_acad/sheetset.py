@@ -15,7 +15,7 @@ from typing import Any
 
 SCHEMA = 1
 # Letters, optional dash, digits, optional .digits: A-101, A101, S-201.1. Then a separator and the title.
-NAME = re.compile(r"^(?P<number>[A-Za-z]{1,3}[-.]?\d{1,4}(?:\.\d{1,2})?)(?:[\s_-]+(?P<title>.+))?$")
+NAME = re.compile(r"^(?P<number>[A-Za-z]{1,3}[-.]?\d{1,4}(?:\.\d{1,2})?|\d{1,3}[-.]\d{1,3})(?:[\s_-]+(?P<title>.+))?$")
 # The usual drawing-set order. Unknown discipline letters sort after these, alphabetically.
 ORDER = "GCLASMEPFT"
 

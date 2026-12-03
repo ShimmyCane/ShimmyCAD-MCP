@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import review, review_runner, sheetset, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
+from . import dst, review, review_runner, sheet_profiles, sheetset, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -410,15 +410,23 @@ def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: 
     return _call("close_drawing", {"save": save})
 
 
-@tool()
-def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
-    """Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing
-    numbers). Layout names should look like 'A-101 First Floor Plan'. set_titles saves titles, revisions or dates,
-    like {"A-101": {"revision": "2", "date": "2026-12-01"}}, to a file beside the drawing (<name>.sheets.json).
-    This is not AutoCAD's Sheet Set Manager; see docs/SHEET_SETS.md."""
+def _sheet_notes() -> tuple[Path | None, dict[str, dict[str, str]], str]:
     path = _call("get_status").get("active_path") or ""
-    side = sheetset.sidecar_path(Path(path)) if path.lower().endswith(".dwg") else None
-    notes = sheetset.load_sidecar(side) if side else {}
+    if not path.lower().endswith(".dwg"):
+        return None, {}, ""
+    side = sheetset.sidecar_path(Path(path))
+    return side, sheetset.load_sidecar(side), Path(path).name
+
+
+@tool()
+def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None,
+                     profile: str | None = None) -> dict[str, Any]:
+    """Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing
+    numbers). Layout names should look like 'A-101 First Floor Plan' (also 'A101 ...' or '1-01 ...'). set_titles saves
+    titles, revisions or dates, like {"A-101": {"revision": "2", "date": "2026-12-01"}}, to a file beside the drawing
+    (<name>.sheets.json). profile names a company numbering profile to fold this index into (see acad_sheet_profile).
+    For AutoCAD's own Sheet Set Manager, see acad_sheetset_list."""
+    side, notes, drawing = _sheet_notes()
     if set_titles:
         if side is None:
             raise RuntimeError("Save the drawing as a .dwg first, so the sheet file has a place to sit.")
@@ -427,22 +435,89 @@ def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None) -> dic
         except ValueError as exc:
             raise RuntimeError(str(exc)) from exc
         sheetset.save_sidecar(side, notes)
-    return {**sheetset.build_index(_call("list_layouts").get("layouts", []), notes),
-            "sheet_file": str(side) if side else None}
+    index = sheetset.build_index(_call("list_layouts").get("layouts", []), notes)
+    out = {**index, "sheet_file": str(side) if side else None}
+    if profile:
+        try:
+            prof = sheet_profiles.observe(sheet_profiles.load(profile), index["sheets"], drawing or "unsaved")
+            out["profile_saved"] = str(sheet_profiles.save(prof))
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
+    return out
 
 
 @tool()
 def acad_sheet_index_table(point: list[float], col_width: float = 2.0, text_height: float = 0.125,
-                           layer: str | None = None) -> dict[str, Any]:
-    """Draw the sheet index as an AutoCAD table at point (top-left), in the active layout or model space.
-    Built from acad_sheet_index. Check its problems first."""
+                           layer: str | None = None, table_style: str | None = None) -> dict[str, Any]:
+    """Draw the sheet index as a normal AutoCAD table at point (top-left). table_style names a style from
+    acad_list_table_styles; leave it out for the drawing's current (default) style. Check the index problems first."""
     index = acad_sheet_index()
     values = sheetset.table_values(index)
-    table = acad_add_table(point, len(values), 4, values, col_width=col_width, text_height=text_height, layer=layer)
+    table = acad_add_table(point, len(values), 4, values, col_width=col_width, text_height=text_height,
+                           layer=layer, table_style=table_style)
     return {**table, "sheets": index["count"], "problems": index["problems"]}
 
 
+@tool()
+def acad_sheet_profile(name: str, company: str | None = None,
+                       meanings: dict[str, str] | None = None) -> dict[str, Any]:
+    """Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds
+    (for example A-5xx). It fills in when acad_sheet_index is given this profile name. meanings records what a range
+    means, like {"A-5xx": "details"}. Profiles live on this PC, not in the repository."""
+    try:
+        prof = sheet_profiles.load(name)
+        changed = False
+        if company is not None:
+            prof["company"] = company.strip()[:80]
+            changed = True
+        for key, meaning in (meanings or {}).items():
+            sheet_profiles.set_meaning(prof, key, meaning)
+            changed = True
+        saved = str(sheet_profiles.save(prof)) if changed else None
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    return {**sheet_profiles.summary(prof), "saved_to": saved, "file": str(sheet_profiles.path_for(name))}
+
+
+def _checked_dst(path: str, confirm_outside_root: bool) -> Path:
+    if not isinstance(path, str) or Path(path).suffix.lower() != ".dst":
+        raise policy.PolicyError("bad_request", "That is not a .dst file.")
+    resolved = Path(path).resolve() if not path.startswith("\\\\") else Path(path)
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
+        raise RuntimeError("The sheet set is outside the project folder. Ask the user, then retry with "
+                           "confirm_outside_root=true.")
+    return resolved
+
+
+@tool()
+def acad_sheetset_probe() -> dict[str, Any]:
+    """Check whether AutoCAD's Sheet Set Manager is available through COM on this PC. Changes nothing."""
+    return _call("sheetset_probe")
+
+
+@tool()
+def acad_sheetset_list(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """List the sheets (number, title, name) in a Sheet Set Manager .dst file, read only, through AutoCAD's own
+    Sheet Set Manager. Unverified until run against a real sheet set: try it on a copy. A file outside the project
+    folder needs confirm_outside_root=true; ask the user first."""
+    return _call("sheetset_list", {"path": str(_checked_dst(path, confirm_outside_root))})
+
+
+@tool()
+def acad_dst_inspect(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Look at a .dst file's format, size and hash without AutoCAD. Read only; the file is never changed."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    try:
+        return dst.inspect(resolved)
+    except OSError as exc:
+        raise RuntimeError(f"Could not read {resolved.name}: {exc}") from exc
+
+
 # ---------- Review mode ----------
+
+NOT_TRACKED = ("Only adds and deletes are tracked. Moves, edits and erases done inside other tools (fillet, trim, "
+               "block redefine) are NOT tracked yet and will not be restored by reject.")
+
 
 def _review_session() -> "review_runner.Session":
     session = review_runner._ACTIVE
@@ -482,7 +557,7 @@ def acad_review_mode(on: bool, confirm_outside_root: bool = False) -> dict[str, 
     session.log.set_review(bool(on))
     session.save()
     review_runner.set_active(session if on else None)
-    return {"review_on": bool(on), "branch_file": str(branch), "change_log": str(session.log_path),
+    return {"review_on": bool(on), "not_tracked_yet": NOT_TRACKED, "branch_file": str(branch), "change_log": str(session.log_path),
             "clouds_drawn": closed, "pending_rounds": [r.number for r in session.log.open_rounds()]}
 
 
@@ -506,13 +581,22 @@ def acad_review_status() -> dict[str, Any]:
     return session.status()
 
 
+def _manual_layers(report: dict[str, Any]) -> dict[str, Any]:
+    """AutoCAD cannot delete a layer through this server yet, so the user does it. Say which, in plain words."""
+    left = report.get("layers_left") or []
+    if left:
+        report["ask_user"] = ("Please delete these now-empty layers in AutoCAD (Layer Properties, select, delete, or "
+                              "PURGE > Layers): " + ", ".join(left) + ". This server cannot delete layers yet.")
+    return report
+
+
 @tool()
 def acad_review_accept(rounds: list[int] | None = None, confirm: bool = False) -> dict[str, Any]:
     """Accept review changes: deleted entities are erased for good; rev clouds and review layers are removed.
     All open rounds, or the ones listed. Destructive: ask the user, then pass confirm=true."""
     if not confirm:
         raise RuntimeError("Accepting erases the deleted entities for good. Ask the user, then retry with confirm=true.")
-    return _review_session().accept(rounds)
+    return _manual_layers(_review_session().accept(rounds))
 
 
 @tool()
@@ -521,7 +605,7 @@ def acad_review_reject(rounds: list[int] | None = None, confirm: bool = False) -
     Newest rounds first; only the newest open rounds can be rejected. Ask the user, then pass confirm=true."""
     if not confirm:
         raise RuntimeError("Rejecting erases the added work. Ask the user, then retry with confirm=true.")
-    return _review_session().reject(rounds)
+    return _manual_layers(_review_session().reject(rounds))
 
 
 def datetime_now():
@@ -1106,9 +1190,11 @@ def acad_add_table(
     col_width: float = 1.5,
     text_height: float = 0.125,
     layer: str | None = None,
+    table_style: str | None = None,
 ) -> dict[str, Any]:
     """Draw a real AutoCAD table at point (top-left). rows and cols set the grid; values fills cells row by row.
-    Sizes are in inches (drawing units).
+    Sizes are in inches (drawing units). table_style names a table style in the drawing (see acad_list_table_styles);
+    leave it out for the drawing's current style.
     """
     params: dict[str, Any] = {
         "point": policy.validate_point(point, "point"),
@@ -1122,7 +1208,15 @@ def acad_add_table(
         params["values"] = [[str(v) for v in row] for row in values]
     if layer is not None:
         params["layer"] = policy.validate_layer_name(layer)
+    if table_style is not None:
+        params["table_style"] = policy.validate_layer_name(table_style)  # same character rules as a layer name
     return _call("add_table", params)
+
+
+@tool()
+def acad_list_table_styles() -> dict[str, Any]:
+    """List the table styles in the drawing and which one is current. Use a name with acad_add_table."""
+    return _call("list_table_styles")
 
 
 @tool()

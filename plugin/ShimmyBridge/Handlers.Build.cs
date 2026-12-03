@@ -86,13 +86,14 @@ namespace ShimmyBridge
             double colWidth = OptDouble(p, "col_width") ?? 1.5;
             double textHeight = OptDouble(p, "text_height") ?? 0.125;
             string? layer = OptStr(p, "layer");
+            string? styleName = OptStr(p, "table_style");
             JsonArray? values = p["values"] as JsonArray;
 
             return WithDb((doc, db, tr) =>
             {
                 Ctx.At("create table");
                 var table = new Table();
-                table.TableStyle = db.Tablestyle;
+                table.TableStyle = TableStyleId(db, tr, styleName);
                 table.Position = at;
                 table.SetSize(rows, cols);
                 table.SetRowHeight(rowHeight);

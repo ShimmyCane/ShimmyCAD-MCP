@@ -699,6 +699,23 @@
               "summary": "Re-evaluate a hatch (after its boundary moved) and report whether it is associative, how many loops it has, and\nits extents"
             }
           ]
+        },
+        {
+          "panel": "Tables",
+          "tools": [
+            {
+              "tool": "acad_list_table_styles",
+              "autocad_commands": [
+                "TABLESTYLE"
+              ],
+              "words": [
+                "table styles",
+                "list table styles",
+                "table style names"
+              ],
+              "summary": "List the table styles in the drawing and which one is current"
+            }
+          ]
         }
       ]
     },
@@ -1510,7 +1527,59 @@
                 "sheet schedule",
                 "index on cover sheet"
               ],
-              "summary": "Draw the sheet index as an AutoCAD table at point (top-left), in the active layout or model space.\nBuilt from acad_sheet_index"
+              "summary": "Draw the sheet index as a normal AutoCAD table at point (top-left)"
+            },
+            {
+              "tool": "acad_sheet_profile",
+              "autocad_commands": [],
+              "words": [
+                "sheet numbering profile",
+                "company profile",
+                "numbering convention",
+                "sheet number formats"
+              ],
+              "summary": "Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds\n(for example A-5xx)"
+            }
+          ]
+        },
+        {
+          "panel": "Sheet set",
+          "tools": [
+            {
+              "tool": "acad_sheetset_probe",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "sheet set manager available",
+                "check sheet set manager"
+              ],
+              "summary": "Check whether AutoCAD's Sheet Set Manager is available through COM on this PC"
+            },
+            {
+              "tool": "acad_sheetset_list",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "list sheets in a dst",
+                "sheet set file",
+                "open sheet set",
+                "dst sheets"
+              ],
+              "summary": "List the sheets (number, title, name) in a Sheet Set Manager .dst file, read only, through AutoCAD's own\nSheet Set Manager"
+            },
+            {
+              "tool": "acad_dst_inspect",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "inspect dst file",
+                "dst format",
+                "look at sheet set file"
+              ],
+              "summary": "Look at a .dst file's format, size and hash without AutoCAD"
             }
           ]
         }

@@ -1,6 +1,6 @@
 # Tool guide
 
-112 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+117 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
@@ -42,6 +42,11 @@ From version 0.2.3. When Claude calls the tools, each chat works in its own proj
 | `acad_review_reject` | Rejects review changes: restores deleted entities, erases added ones and clouds. Needs confirm | Unverified |
 | `acad_sheet_index` | Builds a sheet index from layout names (number, title, revision, date) and checks the numbering. Can save titles and revisions beside the drawing. Not the Sheet Set Manager | Unverified |
 | `acad_sheet_index_table` | Draws the sheet index as a table at a point | Unverified |
+| `acad_sheet_profile` | Shows or updates a company's sheet numbering profile (formats seen, what each range holds). Stored on this PC | Unverified |
+| `acad_sheetset_probe` | Checks that the Sheet Set Manager is available through COM. Changes nothing | Unverified |
+| `acad_sheetset_list` | Lists the sheets in a `.dst` file through the Sheet Set Manager, read only | Unverified |
+| `acad_dst_inspect` | Shows a `.dst` file's format, size and hash without AutoCAD. Read only | Unverified |
+| `acad_list_table_styles` | Lists the drawing's table styles and the current one | Unverified |
 | `acad_set_projects_folder` | Set the main folder for projects. Needs your choice | Live |
 | `acad_start_project` | Make or continue a project folder (default `Project_YYMMDD`, or your own name) | Live |
 | `acad_rename_project` | Rename a project folder. Needs your agreement | Live |
