@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
+from . import review, review_runner, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -78,6 +78,10 @@ def _traced(func: F) -> F:
                       (time.perf_counter() - started) * 1000, exc, exc_info=True)
             raise RuntimeError(f"Unexpected error in {func.__module__}.{func.__name__}: {exc}. "
                                f"See {shimmy_log.log_path()}") from exc
+        if isinstance(result, dict) and review_runner.is_tracking():
+            extra = review_runner.maybe_track_add(_call, func.__name__, result, kwargs)
+            if extra:
+                result = {**result, **extra}
         if isinstance(result, dict):
             verdict = review_depth.assess(func.__name__, result, review_depth.current_depth())
             if verdict:
@@ -111,7 +115,7 @@ NO_PROJECT_NEEDED = frozenset({
     "acad_get_extents", "acad_get_geometry", "acad_entity_extents", "acad_list_blocks", "acad_list_library",
     "acad_list_images", "acad_get_attributes", "acad_quick_select", "acad_select_by_properties", "acad_deselect",
     "acad_query_properties", "acad_mcp_guide_status", "acad_project_status", "acad_set_projects_folder",
-    "acad_start_project", "acad_rename_project", "acad_review_depth", "acad_find_tool",
+    "acad_start_project", "acad_rename_project", "acad_review_depth", "acad_find_tool", "acad_review_status",
 })
 # Tools that need a project but not an active drawing inside it: they make, open, switch or save drawings (with their
 # own folder checks), or do not touch the active drawing.
@@ -404,6 +408,93 @@ def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: 
     if save:
         _check_save_target(confirm_outside_root)
     return _call("close_drawing", {"save": save})
+
+
+# ---------- Review mode ----------
+
+def _review_session() -> "review_runner.Session":
+    session = review_runner._ACTIVE
+    if session is None:
+        raise RuntimeError("Review mode is not on. Turn it on with acad_review_mode(on=true).")
+    return session
+
+
+@tool()
+def acad_review_mode(on: bool, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Turn review mode on or off for the active drawing. The drawing must already be saved as a .dwg.
+
+    On: saves a branch copy (<name>_BRANCH-review-on-<date-time>.dwg) so nothing is lost, then tracks every delete
+    (moved to a NCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a GAI-NEW-REV-CLOUD
+    layer when the round closes). Off: closes the open round and saves a branch copy; changes stay pending until
+    acad_review_accept or acad_review_reject. See docs/REVIEW_MODE.md. Moves and edits are not tracked yet.
+    """
+    status = _call("get_status")
+    path = status.get("active_path") or ""
+    if not path.lower().endswith(".dwg"):
+        raise RuntimeError("Save the drawing as a .dwg first (acad_save_as), so the change log has a place to sit.")
+    drawing = Path(path)
+    now = datetime_now()
+    session = review_runner._ACTIVE
+    if session is None or str(session.drawing) != path:
+        log = review.ChangeLog.load(review.log_path_for(drawing))
+        log.drawing = drawing.name
+        session = review_runner.Session(_call, drawing, log)
+    if bool(on) == session.log.review_on:
+        return {"review_on": session.log.review_on, "note": "Already " + ("on." if on else "off.")}
+    closed = session.close_round() if not on else []
+    branch = drawing.with_name(review.branch_name(drawing.stem, "on" if on else "off", now) + ".dwg")
+    _check_save_target(confirm_outside_root)
+    _call("save_drawing")
+    _call("save_as", {"path": str(branch)})  # the branch file is a snapshot of this moment
+    _call("save_as", {"path": str(drawing)})  # and the work carries on in the original file
+    session.log.set_review(bool(on))
+    session.save()
+    review_runner.set_active(session if on else None)
+    return {"review_on": bool(on), "branch_file": str(branch), "change_log": str(session.log_path),
+            "clouds_drawn": closed, "pending_rounds": [r.number for r in session.log.open_rounds()]}
+
+
+@tool()
+def acad_review_round(label: str = "") -> dict[str, Any]:
+    """Start a new review round for the next request. Closes the previous round (drawing its rev clouds) and freezes
+    its review layers. Call it before each new request while review mode is on; label says what was asked, briefly."""
+    session = _review_session()
+    previous = session.log.current_round()
+    round_ = session.begin_round(label)
+    return {"round": round_.number, "label": round_.label,
+            "previous_round": previous.number if previous else None}
+
+
+@tool()
+def acad_review_status() -> dict[str, Any]:
+    """Show review mode: on or off, the open rounds, and the change log file. Does not change the drawing."""
+    session = review_runner._ACTIVE
+    if session is None:
+        return {"review_on": False}
+    return session.status()
+
+
+@tool()
+def acad_review_accept(rounds: list[int] | None = None, confirm: bool = False) -> dict[str, Any]:
+    """Accept review changes: deleted entities are erased for good; rev clouds and review layers are removed.
+    All open rounds, or the ones listed. Destructive: ask the user, then pass confirm=true."""
+    if not confirm:
+        raise RuntimeError("Accepting erases the deleted entities for good. Ask the user, then retry with confirm=true.")
+    return _review_session().accept(rounds)
+
+
+@tool()
+def acad_review_reject(rounds: list[int] | None = None, confirm: bool = False) -> dict[str, Any]:
+    """Reject review changes: deleted entities go back to their layers, added entities and clouds are erased.
+    Newest rounds first; only the newest open rounds can be rejected. Ask the user, then pass confirm=true."""
+    if not confirm:
+        raise RuntimeError("Rejecting erases the added work. Ask the user, then retry with confirm=true.")
+    return _review_session().reject(rounds)
+
+
+def datetime_now():
+    from datetime import datetime
+    return datetime.now()
 
 
 # ---------- Layers ----------
@@ -782,6 +873,9 @@ def acad_transform(
     elif o == "erase":
         if not confirm:
             raise RuntimeError("Erasing removes the entity from the drawing. Ask the user, then retry with confirm=true.")
+        tracked = review_runner.maybe_track_delete(_call, h)
+        if tracked is not None:
+            return tracked
     return _call("transform_entity", params)
 
 

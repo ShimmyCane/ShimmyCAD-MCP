@@ -50,6 +50,9 @@ GROUPS: dict[str, frozenset[str]] = {
         "acad_set_page_setup", "acad_create_page_setup", "acad_apply_page_setup", "acad_plot_pdf",
         "acad_export_sheet_pdf",
     }),
+    "review": frozenset({
+        "acad_review_mode", "acad_review_round", "acad_review_status", "acad_review_accept", "acad_review_reject",
+    }),
     "guide": frozenset({
         "acad_build_mcp_guide", "acad_mcp_guide_status", "acad_make_guide",
     }),

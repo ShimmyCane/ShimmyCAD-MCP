@@ -1,6 +1,6 @@
 # Tool guide
 
-105 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+110 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
@@ -35,6 +35,11 @@ From version 0.2.3. When Claude calls the tools, each chat works in its own proj
 | `acad_project_status` | The remembered main folder, the default project name and existing project names | Live |
 | `acad_find_tool` | Searches the ribbon catalogue for a tool by a drafter's words or an AutoCAD command name. Does not touch AutoCAD | Unverified |
 | `acad_review_depth` | Sets or shows how many result checks run (off, quick, standard, deep). Does not touch AutoCAD | Unverified |
+| `acad_review_mode` | Turns review mode on or off: saves a branch copy, then deletes go to an `NCP-DELETE` layer and adds get a rev cloud. Needs a saved .dwg | Unverified |
+| `acad_review_round` | Starts a new review round, closes the last (draws its clouds) and freezes its layers | Unverified |
+| `acad_review_status` | Shows review mode, open rounds and the change log file. Does not touch the drawing | Unverified |
+| `acad_review_accept` | Accepts review changes: erases deleted entities, removes clouds and review layers. Needs confirm | Unverified |
+| `acad_review_reject` | Rejects review changes: restores deleted entities, erases added ones and clouds. Needs confirm | Unverified |
 | `acad_set_projects_folder` | Set the main folder for projects. Needs your choice | Live |
 | `acad_start_project` | Make or continue a project folder (default `Project_YYMMDD`, or your own name) | Live |
 | `acad_rename_project` | Rename a project folder. Needs your agreement | Live |

@@ -91,6 +91,8 @@ class Round:
     cloud_layer: str | None = None
     status: str = OPEN
     items: list[Item] = field(default_factory=list)
+    label: str = ""  # what the user asked for, in a few words
+    clouds_drawn: bool = False
 
     def deletes(self) -> list[Item]:
         return [i for i in self.items if i.op == "delete"]
@@ -100,6 +102,7 @@ class Round:
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"round": self.number, "created": self.created, "status": self.status,
+                               "label": self.label, "clouds_drawn": self.clouds_drawn,
                                "items": [i.to_json() for i in self.items]}
         if self.delete_layer:
             out["delete_layer"] = self.delete_layer
@@ -135,6 +138,7 @@ class ChangeLog:
             raise ValueError(f"{path.name}: unknown change log schema {data.get('schema')!r}")
         rounds = [
             Round(number=r["round"], created=r["created"], status=r["status"],
+                  label=r.get("label", ""), clouds_drawn=bool(r.get("clouds_drawn")),
                   delete_layer=r.get("delete_layer"), cloud_layer=r.get("cloud_layer"),
                   items=[Item(handle=i["handle"], op=i["op"], layer=i["layer"], cloud=i.get("cloud"))
                          for i in r["items"]])
@@ -178,6 +182,22 @@ class ChangeLog:
         self.rounds.append(round_)
         return round_
 
+    def ensure_delete_layer(self, round_: Round, existing_layers: list[str], day: dt.date) -> str:
+        """The round's delete layer, named on first use so a round with no deletes never makes one."""
+        if not round_.delete_layer:
+            round_.delete_layer = delete_layer_name(day, next_round(existing_layers, DELETE_LAYER, 2))
+        return round_.delete_layer
+
+    def ensure_cloud_layer(self, round_: Round, existing_layers: list[str]) -> str:
+        if not round_.cloud_layer:
+            round_.cloud_layer = cloud_layer_name(next_round(existing_layers, CLOUD_LAYER, 1))
+        return round_.cloud_layer
+
+    def current_round(self) -> Round | None:
+        """The newest open round, if there is one."""
+        open_ = self.open_rounds()
+        return open_[-1] if open_ else None
+
     def record(self, round_: Round, item: Item) -> None:
         if round_.status != OPEN:
             raise RuntimeError(f"Round {round_.number} is {round_.status}; it cannot take changes.")
@@ -211,9 +231,8 @@ def plan_accept(log: ChangeLog, round_numbers: list[int] | None = None) -> list[
             steps.append(Step("erase", {"handle": item.handle, "expect_layer": r.delete_layer}, optional=True))
         if r.delete_layer:
             steps.append(Step("delete_layer", {"name": r.delete_layer}, optional=True))
-        for item in r.adds():
-            if item.cloud:
-                steps.append(Step("erase", {"handle": item.cloud}, optional=True))
+        for cloud in dict.fromkeys(i.cloud for i in r.adds() if i.cloud):  # each cloud once, in order
+            steps.append(Step("erase", {"handle": cloud}, optional=True))
         if r.cloud_layer:
             steps.append(Step("delete_layer", {"name": r.cloud_layer}, optional=True))
     return steps
@@ -243,8 +262,8 @@ def plan_reject(log: ChangeLog, round_numbers: list[int] | None = None) -> list[
             steps.append(Step("change_layer", {"handle": item.handle, "layer": item.layer}, optional=True))
         for item in r.adds():
             steps.append(Step("erase", {"handle": item.handle}, optional=True))
-            if item.cloud:
-                steps.append(Step("erase", {"handle": item.cloud}, optional=True))
+        for cloud in dict.fromkeys(i.cloud for i in r.adds() if i.cloud):
+            steps.append(Step("erase", {"handle": cloud}, optional=True))
         if r.cloud_layer:
             steps.append(Step("delete_layer", {"name": r.cloud_layer}, optional=True))
         if r.delete_layer:

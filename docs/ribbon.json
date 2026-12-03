@@ -1355,6 +1355,68 @@
               "summary": "Set or show how carefully results are checked: off, quick (the default), standard or deep"
             }
           ]
+        },
+        {
+          "panel": "Review mode",
+          "tools": [
+            {
+              "tool": "acad_review_mode",
+              "autocad_commands": [],
+              "words": [
+                "review mode on",
+                "review mode off",
+                "track changes",
+                "mark up changes",
+                "tracked changes"
+              ],
+              "summary": "Turn review mode on or off for the active drawing"
+            },
+            {
+              "tool": "acad_review_round",
+              "autocad_commands": [],
+              "words": [
+                "new review round",
+                "next request",
+                "start round",
+                "close round",
+                "draw clouds"
+              ],
+              "summary": "Start a new review round for the next request"
+            },
+            {
+              "tool": "acad_review_status",
+              "autocad_commands": [],
+              "words": [
+                "review status",
+                "pending changes",
+                "open rounds",
+                "what changed"
+              ],
+              "summary": "Show review mode: on or off, the open rounds, and the change log file"
+            },
+            {
+              "tool": "acad_review_accept",
+              "autocad_commands": [],
+              "words": [
+                "accept changes",
+                "approve changes",
+                "erase deleted",
+                "finalize review"
+              ],
+              "summary": "Accept review changes: deleted entities are erased for good; rev clouds and review layers are removed.\nAll open rounds, or the ones listed"
+            },
+            {
+              "tool": "acad_review_reject",
+              "autocad_commands": [],
+              "words": [
+                "reject changes",
+                "discard changes",
+                "restore deleted",
+                "revert round"
+              ],
+              "summary": "Reject review changes: deleted entities go back to their layers, added entities and clouds are erased.\nNewest rounds first; only the newest open rounds can be rejected"
+            }
+          ]
         }
       ]
     },

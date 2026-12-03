@@ -130,6 +130,12 @@ ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     ("acad_mcp_guide_status", "Guide", "Build", "", "guide status; how far is the guide build"),
     # Advanced
     ("acad_send_command", "Advanced", "Raw", "*", "raw command; type a command; send AutoCAD command; escape hatch"),
+    # Review (this server's own tab, not an AutoCAD one)
+    ("acad_review_mode", "Review", "Review mode", "", "review mode on; review mode off; track changes; mark up changes; tracked changes"),
+    ("acad_review_round", "Review", "Review mode", "", "new review round; next request; start round; close round; draw clouds"),
+    ("acad_review_status", "Review", "Review mode", "", "review status; pending changes; open rounds; what changed"),
+    ("acad_review_accept", "Review", "Review mode", "", "accept changes; approve changes; erase deleted; finalize review"),
+    ("acad_review_reject", "Review", "Review mode", "", "reject changes; discard changes; restore deleted; revert round"),
 )
 
 
