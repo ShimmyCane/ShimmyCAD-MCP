@@ -2,6 +2,8 @@
 
 Drive a running AutoCAD from Claude, in plain words: draw, edit, annotate, manage blocks and xrefs, set up sheets and plot PDFs.
 
+**New here?** Start at [Start here](docs/start/START_HERE.md): pages for AutoCAD users, MCP users, and git newcomers.
+
 **[How-to page](index.html)** · [Releases](Releases.md) · [User guide](docs/USER_GUIDE.md) · [Public skills](skills/Skills.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
 **Status:** version 0.2.3, experimental. 103 tools; 329 unit tests pass without AutoCAD. Many tools have run in live AutoCAD and some have not: check the [tool guide](docs/TOOLS.md) before relying on one. Windows only, imperial units.

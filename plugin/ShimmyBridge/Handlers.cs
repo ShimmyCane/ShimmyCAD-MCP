@@ -180,7 +180,12 @@ namespace ShimmyBridge
                 case "match_properties": return "Edit";
                 case "set_layer_plot": return "Layers";
                 case "add_table": return "Geometry";
-                default: return "Dispatch";
+                case "list_table_styles": return "Geometry";
+                case "sheetset_probe":
+                case "sheetset_list":
+                case "sheetset_add_sheet":
+                case "sheetset_renumber": return "SheetSets";
+                default: return IsStub(method) ? "Stubs" : "Dispatch";
             }
         }
 
@@ -279,8 +284,15 @@ namespace ShimmyBridge
                 case "match_properties": return MatchProperties(p);
                 case "set_layer_plot": return SetLayerPlot(p);
                 case "add_table": return AddTable(p);
+                case "list_table_styles": return ListTableStyles();
+                case "sheetset_probe": return SheetSetProbe();
+                case "sheetset_list": return SheetSetList(p);
+                case "sheetset_add_sheet": return SheetSetAddSheet(p);
+                case "sheetset_renumber": return SheetSetRenumber(p);
                 case "change_text": return ChangeText(p);
-                default: throw new BridgeException("unknown_method", $"Unknown method '{method}'.");
+                default:
+                    if (IsStub(method)) return StubDispatch(method, p);
+                    throw new BridgeException("unknown_method", $"Unknown method '{method}'.");
             }
         }
 

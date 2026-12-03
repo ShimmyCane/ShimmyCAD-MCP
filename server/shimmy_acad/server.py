@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import __version__, log as shimmy_log, policy, projects
+from . import dst, review, review_runner, sheet_profiles, sheetset, sheetset_paths, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -78,6 +78,14 @@ def _traced(func: F) -> F:
                       (time.perf_counter() - started) * 1000, exc, exc_info=True)
             raise RuntimeError(f"Unexpected error in {func.__module__}.{func.__name__}: {exc}. "
                                f"See {shimmy_log.log_path()}") from exc
+        if isinstance(result, dict) and review_runner.is_tracking():
+            extra = review_runner.maybe_track_add(_call, func.__name__, result, kwargs)
+            if extra:
+                result = {**result, **extra}
+        if isinstance(result, dict):
+            verdict = review_depth.assess(func.__name__, result, review_depth.current_depth())
+            if verdict:
+                result = {**result, "review": verdict}
         log.debug("tool %s ok in %.0f ms", func.__name__, (time.perf_counter() - started) * 1000)
         return result
 
@@ -107,7 +115,7 @@ NO_PROJECT_NEEDED = frozenset({
     "acad_get_extents", "acad_get_geometry", "acad_entity_extents", "acad_list_blocks", "acad_list_library",
     "acad_list_images", "acad_get_attributes", "acad_quick_select", "acad_select_by_properties", "acad_deselect",
     "acad_query_properties", "acad_mcp_guide_status", "acad_project_status", "acad_set_projects_folder",
-    "acad_start_project", "acad_rename_project",
+    "acad_start_project", "acad_rename_project", "acad_review_depth", "acad_find_tool", "acad_review_status",
 })
 # Tools that need a project but not an active drawing inside it: they make, open, switch or save drawings (with their
 # own folder checks), or do not touch the active drawing.
@@ -127,7 +135,7 @@ def _drawing_outside(folder: Path) -> str | None:
     else:  # an older plugin: trust only a drawing's own file
         own = status.get("active_path") or ""
         target = own if ntpath.basename(own).lower() == ntpath.basename(active).lower() else None
-    if ntpath.isabs(active) and not policy.is_inside(Path(active), folder):
+    if policy.is_absolute_path(active) and not policy.is_inside(Path(active), folder):
         # AutoCAD's own Save would write that file, even after a copy was saved into the project.
         return f"The active drawing is the file '{active}', outside this chat's project folder '{folder}'."
     if not target or not policy.is_inside(Path(target), folder):
@@ -182,7 +190,8 @@ def tool() -> Callable[[F], F]:
     def decorator(func: F) -> F:
         TOOL_DOCS[func.__name__] = func.__doc__ or ""
         traced = _traced(func)
-        mcp.tool()(_explained(_in_project(traced)))
+        if tool_groups.enabled(func.__name__):  # tools in groups the user did not load are not offered to Claude
+            mcp.tool()(_explained(_in_project(traced)))
         return traced
 
     return decorator
@@ -203,6 +212,41 @@ def _drop_none(d: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------- Connection and diagnostics ----------
+
+@tool()
+def acad_review_depth(depth: str | None = None) -> dict[str, Any]:
+    """Set or show how carefully results are checked: off, quick (the default), standard or deep. Saved for next
+    time. Does not touch AutoCAD. Without a value, shows the current depth and the choices."""
+    if depth is None:
+        return {"depth": review_depth.current_depth(), "choices": list(review_depth.DEPTHS)}
+    try:
+        saved = review_depth.set_depth(depth.strip().lower())
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    return {"depth": saved, "saved_to": str(review_depth.settings_file()),
+            "note": "An environment variable, if set, overrides the saved depth."}
+
+
+@tool()
+def acad_find_tool(query: str, limit: int = 8) -> dict[str, Any]:
+    """Find the tool for a job. Give a drafter's words ('round a corner', 'revision cloud') or an AutoCAD command
+    name ('FILLET', 'PLINE'). Returns the best matches with their ribbon tab and panel, and whether each is loaded in
+    this server (SHIMMY_TOOL_GROUPS). Does not touch AutoCAD."""
+    if not query or not query.strip():
+        raise RuntimeError("Say what you want to do, for example 'round a corner' or 'FILLET'.")
+    matches = ribbon.find(query, TOOL_DOCS, max(1, min(int(limit), 25)))
+    for m in matches:
+        m["group"] = tool_groups.group_of(m["tool"])
+        m["loaded"] = tool_groups.enabled(m["tool"])
+    missing = sorted({m["group"] for m in matches if not m["loaded"]})
+    out: dict[str, Any] = {"query": query, "matches": matches}
+    if not matches:
+        out["note"] = "Nothing matched. Try the AutoCAD command name, or a shorter phrase."
+    elif missing:
+        out["note"] = ("Some matches are not loaded. To load them, set SHIMMY_TOOL_GROUPS to include: "
+                       + ", ".join(missing) + " (with core).")
+    return out
+
 
 @tool()
 def acad_ping() -> dict[str, Any]:
@@ -364,6 +408,284 @@ def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: 
     if save:
         _check_save_target(confirm_outside_root)
     return _call("close_drawing", {"save": save})
+
+
+def _checked_dst(path: str, confirm_outside_root: bool) -> Path:
+    if not isinstance(path, str) or Path(path).suffix.lower() != ".dst":
+        raise policy.PolicyError("bad_request", "That is not a .dst file.")
+    if not policy.is_absolute_path(path):
+        raise policy.PolicyError("bad_request", "Give the full path to the .dst file.")
+    resolved = Path(path) if path.startswith("\\\\") else Path(path).resolve()
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
+        raise RuntimeError("The sheet set is outside the project folder. Ask the user, then retry with "
+                           "confirm_outside_root=true.")
+    return resolved
+
+
+def _read_sheetset(dst_path: Path) -> dict[str, Any]:
+    return _call("sheetset_list", {"path": str(dst_path)})
+
+
+@tool()
+def acad_sheetset_probe() -> dict[str, Any]:
+    """Check whether AutoCAD's Sheet Set Manager is available through COM on this PC, and which of its classes are
+    registered. Changes nothing. Run this first on a new PC."""
+    return _call("sheetset_probe")
+
+
+@tool()
+def acad_sheetset_list(path: str, profile: str | None = None, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Read a sheet set (.dst) through AutoCAD's Sheet Set Manager: its sheets (number, title, name, revision, drawing
+    file), subsets, the folder where new sheets are created, the template layout, and how the drawing files sit in
+    folders. Checks for duplicate numbers, missing titles and missing files. Read only. profile names a company
+    numbering profile to record these sheets in (see acad_sheet_profile). A file outside the project folder needs
+    confirm_outside_root=true; ask the user first."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    data = _read_sheetset(resolved)
+    rows = data.get("rows", [])
+    out: dict[str, Any] = {
+        "name": data.get("name"), "description": data.get("description"),
+        "sheet_count": len(sheetset.sheets_only(rows)),
+        "rows": rows,
+        "problems": sheetset.validate(rows),
+        "new_sheet_location": data.get("new_sheet_location"),
+        "template": {"file": data.get("template_file"), "layout": data.get("template_layout")},
+        "folders": sheetset_paths.analyse(str(resolved), data.get("new_sheet_location"), rows),
+        "notes": data.get("notes", []),
+    }
+    if profile:
+        try:
+            prof = sheet_profiles.observe(sheet_profiles.load(profile), sheetset.sheets_only(rows), resolved.name)
+            out["profile_saved"] = str(sheet_profiles.save(prof))
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
+    return out
+
+
+@tool()
+def acad_sheetset_add_sheet(
+    path: str,
+    number: str,
+    title: str,
+    name: str | None = None,
+    description: str = "",
+    subset: str | None = None,
+    template_file: str | None = None,
+    template_layout: str | None = None,
+    new_sheet_dir: str | None = None,
+    title_block_xref: str | None = None,
+    xref_point: list[float] | None = None,
+    confirm_outside_root: bool = False,
+) -> dict[str, Any]:
+    """Add a sheet to a sheet set through AutoCAD's Sheet Set Manager. In AutoCAD this creates a new drawing file for
+    the sheet, from the sheet set's template layout. number and title are required; name defaults to 'number title'
+    (it becomes the file name). subset puts it in a named subset. template_file (a .dwt or .dwg) and template_layout
+    set the template layout for new sheets (it stays set for later sheets); new_sheet_dir sets the folder for new
+    sheets. title_block_xref attaches a title block drawing to the new sheet as an xref, at xref_point (default 0,0).
+    A dated backup of the .dst is made first. Reports the new drawing's path and whether the file exists. Unverified:
+    try it on a copy of a sheet set."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    try:
+        chosen = sheetset.validate_new_sheet(rows, number, title, name)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    params: dict[str, Any] = {"path": str(resolved), "number": number.strip(), "title": title.strip(), "name": chosen,
+                              "description": description}
+    if subset:
+        params["subset"] = subset
+    if new_sheet_dir:
+        params["new_sheet_dir"] = new_sheet_dir
+    if template_file or template_layout:
+        if not (template_file and template_layout):
+            raise RuntimeError("Give both template_file and template_layout, or neither.")
+        if Path(template_file).suffix.lower() not in (".dwt", ".dwg"):
+            raise RuntimeError("template_file must be a .dwt or .dwg file.")
+        params["template_file"], params["template_layout"] = template_file, template_layout
+    result = _call("sheetset_add_sheet", params)
+    if title_block_xref:
+        result["title_block"] = _attach_title_block(result, title_block_xref, xref_point, confirm_outside_root)
+    return result
+
+
+def _attach_title_block(added: dict[str, Any], xref: str, point: list[float] | None, outside: bool) -> dict[str, Any]:
+    """Open the new sheet's drawing, attach the title block as an xref, save. Reported, never raised: the sheet
+    already exists, so a failure here must not hide that."""
+    file = added.get("file")
+    if not file or added.get("file_exists") is not True:
+        return {"done": False, "why": "The sheet's drawing file was not found, so the title block was not attached."}
+    try:
+        acad_open(file, confirm_outside_root=outside)
+        attached = acad_attach_xref(xref, point or [0.0, 0.0], confirm_outside_root=outside)
+        saved = _call("save_drawing")
+        return {"done": True, "xref": attached.get("handle"), "saved": bool(saved)}
+    except Exception as exc:  # noqa: BLE001  (reported to the caller)
+        return {"done": False, "why": str(exc)}
+
+
+@tool()
+def acad_sheetset_renumber(path: str, changes: list[dict[str, Any]], confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Re-number or re-name sheets in a sheet set, through AutoCAD's Sheet Set Manager. changes is a list like
+    [{"match": {"number": "A-101"}, "set": {"number": "A-1.1", "title": "Level 1 Plan"}}]. match uses number or name;
+    set can hold number, title, name, description, revision, revision_date. Checked first: a missing sheet or a
+    number clash stops everything before anything changes (swapping two numbers in one request is fine). One
+    commit for all changes, and a dated backup of the .dst first. The drawing files are not renamed."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    try:
+        plan = sheetset.plan_changes(rows, changes)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    sent = [{"match": {"name": p["name"]} if p["name"] else {"number": p["number"]}, "set": p["set"]} for p in plan]
+    return {**_call("sheetset_renumber", {"path": str(resolved), "changes": sent}), "checked_changes": len(plan)}
+
+
+@tool()
+def acad_sheetset_table(path: str, point: list[float], col_width: float = 2.0, text_height: float = 0.125,
+                        layer: str | None = None, table_style: str | None = None, sort: bool = False,
+                        confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Draw a sheet set's index as a normal AutoCAD table at point (top-left): sheet, title, revision, date. Uses the
+    drawing's current table style, or table_style (see acad_list_table_styles). Sheet set order is kept unless
+    sort=true. Reads the sheet set through the Sheet Set Manager; check its problems first."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    values = sheetset.table_values(rows, sort=sort)
+    table = acad_add_table(point, len(values), 4, values, col_width=col_width, text_height=text_height,
+                           layer=layer, table_style=table_style)
+    return {**table, "sheets": len(values) - 1, "problems": sheetset.validate(rows)}
+
+
+@tool()
+def acad_sheet_profile(name: str, company: str | None = None,
+                       meanings: dict[str, str] | None = None) -> dict[str, Any]:
+    """Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds
+    (for example A-5xx). It fills in when acad_sheetset_list is given this profile name. meanings records what a range
+    means, like {"A-5xx": "details"}. Profiles live on this PC, not in the repository."""
+    try:
+        prof = sheet_profiles.load(name)
+        changed = False
+        if company is not None:
+            prof["company"] = company.strip()[:80]
+            changed = True
+        for key, meaning in (meanings or {}).items():
+            sheet_profiles.set_meaning(prof, key, meaning)
+            changed = True
+        saved = str(sheet_profiles.save(prof)) if changed else None
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    return {**sheet_profiles.summary(prof), "saved_to": saved, "file": str(sheet_profiles.path_for(name))}
+
+
+@tool()
+def acad_dst_inspect(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Look at a .dst file's format, size and hash without AutoCAD. Read only; the file is never changed. To read or
+    change the sheets, use the acad_sheetset_* tools: Autodesk says a .dst must only be changed through the Sheet Set
+    Manager."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    try:
+        return dst.inspect(resolved)
+    except OSError as exc:
+        raise RuntimeError(f"Could not read {resolved.name}: {exc}") from exc
+
+
+# ---------- Review mode ----------
+
+NOT_TRACKED = ("Only adds and deletes are tracked. Moves, edits and erases done inside other tools (fillet, trim, "
+               "block redefine) are NOT tracked yet and will not be restored by reject.")
+
+
+def _review_session() -> "review_runner.Session":
+    session = review_runner._ACTIVE
+    if session is None:
+        raise RuntimeError("Review mode is not on. Turn it on with acad_review_mode(on=true).")
+    return session
+
+
+@tool()
+def acad_review_mode(on: bool, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Turn review mode on or off for the active drawing. The drawing must already be saved as a .dwg.
+
+    On: saves a branch copy (<name>_BRANCH-review-on-<date-time>.dwg) so nothing is lost, then tracks every delete
+    (moved to a MCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a GAI-NEW-REV-CLOUD
+    layer when the round closes). Off: closes the open round and saves a branch copy; changes stay pending until
+    acad_review_accept or acad_review_reject. See docs/REVIEW_MODE.md. Moves and edits are not tracked yet.
+    """
+    status = _call("get_status")
+    path = status.get("active_path") or ""
+    if not path.lower().endswith(".dwg"):
+        raise RuntimeError("Save the drawing as a .dwg first (acad_save_as), so the change log has a place to sit.")
+    drawing = Path(path)
+    now = datetime_now()
+    session = review_runner._ACTIVE
+    if session is None or str(session.drawing) != path:
+        log = review.ChangeLog.load(review.log_path_for(drawing))
+        log.drawing = drawing.name
+        session = review_runner.Session(_call, drawing, log)
+    if bool(on) == session.log.review_on:
+        return {"review_on": session.log.review_on, "note": "Already " + ("on." if on else "off.")}
+    closed = session.close_round() if not on else []
+    branch = drawing.with_name(review.branch_name(drawing.stem, "on" if on else "off", now) + ".dwg")
+    _check_save_target(confirm_outside_root)
+    _call("save_drawing")
+    _call("save_as", {"path": str(branch)})  # the branch file is a snapshot of this moment
+    _call("save_as", {"path": str(drawing)})  # and the work carries on in the original file
+    session.log.set_review(bool(on))
+    session.save()
+    review_runner.set_active(session if on else None)
+    return {"review_on": bool(on), "not_tracked_yet": NOT_TRACKED, "branch_file": str(branch), "change_log": str(session.log_path),
+            "clouds_drawn": closed, "pending_rounds": [r.number for r in session.log.open_rounds()]}
+
+
+@tool()
+def acad_review_round(label: str = "") -> dict[str, Any]:
+    """Start a new review round for the next request. Closes the previous round (drawing its rev clouds) and freezes
+    its review layers. Call it before each new request while review mode is on; label says what was asked, briefly."""
+    session = _review_session()
+    previous = session.log.current_round()
+    round_ = session.begin_round(label)
+    return {"round": round_.number, "label": round_.label,
+            "previous_round": previous.number if previous else None}
+
+
+@tool()
+def acad_review_status() -> dict[str, Any]:
+    """Show review mode: on or off, the open rounds, and the change log file. Does not change the drawing."""
+    session = review_runner._ACTIVE
+    if session is None:
+        return {"review_on": False}
+    return session.status()
+
+
+def _manual_layers(report: dict[str, Any]) -> dict[str, Any]:
+    """AutoCAD cannot delete a layer through this server yet, so the user does it. Say which, in plain words."""
+    left = report.get("layers_left") or []
+    if left:
+        report["ask_user"] = ("Please delete these now-empty layers in AutoCAD (Layer Properties, select, delete, or "
+                              "PURGE > Layers): " + ", ".join(left) + ". This server cannot delete layers yet.")
+    return report
+
+
+@tool()
+def acad_review_accept(rounds: list[int] | None = None, confirm: bool = False) -> dict[str, Any]:
+    """Accept review changes: deleted entities are erased for good; rev clouds and review layers are removed.
+    All open rounds, or the ones listed. Destructive: ask the user, then pass confirm=true."""
+    if not confirm:
+        raise RuntimeError("Accepting erases the deleted entities for good. Ask the user, then retry with confirm=true.")
+    return _manual_layers(_review_session().accept(rounds))
+
+
+@tool()
+def acad_review_reject(rounds: list[int] | None = None, confirm: bool = False) -> dict[str, Any]:
+    """Reject review changes: deleted entities go back to their layers, added entities and clouds are erased.
+    Newest rounds first; only the newest open rounds can be rejected. Ask the user, then pass confirm=true."""
+    if not confirm:
+        raise RuntimeError("Rejecting erases the added work. Ask the user, then retry with confirm=true.")
+    return _manual_layers(_review_session().reject(rounds))
+
+
+def datetime_now():
+    from datetime import datetime
+    return datetime.now()
 
 
 # ---------- Layers ----------
@@ -742,6 +1064,9 @@ def acad_transform(
     elif o == "erase":
         if not confirm:
             raise RuntimeError("Erasing removes the entity from the drawing. Ask the user, then retry with confirm=true.")
+        tracked = review_runner.maybe_track_delete(_call, h)
+        if tracked is not None:
+            return tracked
     return _call("transform_entity", params)
 
 
@@ -940,9 +1265,11 @@ def acad_add_table(
     col_width: float = 1.5,
     text_height: float = 0.125,
     layer: str | None = None,
+    table_style: str | None = None,
 ) -> dict[str, Any]:
     """Draw a real AutoCAD table at point (top-left). rows and cols set the grid; values fills cells row by row.
-    Sizes are in inches (drawing units).
+    Sizes are in inches (drawing units). table_style names a table style in the drawing (see acad_list_table_styles);
+    leave it out for the drawing's current style.
     """
     params: dict[str, Any] = {
         "point": policy.validate_point(point, "point"),
@@ -956,7 +1283,15 @@ def acad_add_table(
         params["values"] = [[str(v) for v in row] for row in values]
     if layer is not None:
         params["layer"] = policy.validate_layer_name(layer)
+    if table_style is not None:
+        params["table_style"] = policy.validate_layer_name(table_style)  # same character rules as a layer name
     return _call("add_table", params)
+
+
+@tool()
+def acad_list_table_styles() -> dict[str, Any]:
+    """List the table styles in the drawing and which one is current. Use a name with acad_add_table."""
+    return _call("list_table_styles")
 
 
 @tool()
@@ -1933,6 +2268,9 @@ def mcp_guide_prompt() -> str:
         "4. When I come back, call acad_mcp_guide_status. If it is done, give me the PDF path and ask me to open it "
         "and check it by eye. If it failed, report the recent log lines and do not retry without asking."
     )
+
+
+from . import stubs  # noqa: E402,F401  (registers the untested stub tools in their own group)
 
 
 def main() -> None:

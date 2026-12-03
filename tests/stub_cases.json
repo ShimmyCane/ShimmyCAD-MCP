@@ -1,0 +1,829 @@
+[
+  {
+    "name": "scratch layer",
+    "method": "create_layer",
+    "params": {
+      "name": "STUB_TEST",
+      "color_index": 6
+    }
+  },
+  {
+    "name": "ellipse",
+    "method": "add_ellipse",
+    "params": {
+      "center": [
+        0,
+        0
+      ],
+      "major_axis": [
+        4,
+        0
+      ],
+      "radius_ratio": 0.5,
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "ell": "handle"
+    }
+  },
+  {
+    "name": "point",
+    "method": "add_point",
+    "params": {
+      "point": [
+        1,
+        1
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "xline",
+    "method": "add_xline",
+    "params": {
+      "point": [
+        0,
+        0
+      ],
+      "direction": [
+        1,
+        1
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "ray",
+    "method": "add_ray",
+    "params": {
+      "point": [
+        0,
+        0
+      ],
+      "direction": [
+        0,
+        1
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "hexagon",
+    "method": "add_polygon",
+    "params": {
+      "center": [
+        10,
+        0
+      ],
+      "sides": 6,
+      "radius": 2,
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "hex": "handle"
+    }
+  },
+  {
+    "name": "donut",
+    "method": "add_donut",
+    "params": {
+      "center": [
+        14,
+        0
+      ],
+      "inner_diameter": 0.5,
+      "outer_diameter": 1,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "wipeout",
+    "method": "add_wipeout",
+    "params": {
+      "vertices": [
+        [
+          20,
+          0
+        ],
+        [
+          23,
+          0
+        ],
+        [
+          23,
+          3
+        ],
+        [
+          20,
+          3
+        ]
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "closed polyline for region",
+    "method": "add_polyline",
+    "params": {
+      "vertices": [
+        [
+          30,
+          0
+        ],
+        [
+          34,
+          0
+        ],
+        [
+          34,
+          3
+        ],
+        [
+          30,
+          3
+        ]
+      ],
+      "closed": true,
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "rect": "handle"
+    }
+  },
+  {
+    "name": "region",
+    "method": "add_region",
+    "params": {
+      "handles": [
+        "$rect"
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "solid2d",
+    "method": "add_solid2d",
+    "params": {
+      "p1": [
+        40,
+        0
+      ],
+      "p2": [
+        43,
+        0
+      ],
+      "p3": [
+        40,
+        3
+      ],
+      "p4": [
+        43,
+        3
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "box",
+    "method": "add_box",
+    "params": {
+      "origin": [
+        50,
+        0,
+        0
+      ],
+      "length": 2,
+      "width": 2,
+      "height": 2,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "cylinder",
+    "method": "add_cylinder",
+    "params": {
+      "origin": [
+        55,
+        0,
+        0
+      ],
+      "radius": 1,
+      "height": 3,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "sphere",
+    "method": "add_sphere",
+    "params": {
+      "origin": [
+        60,
+        0,
+        0
+      ],
+      "radius": 1,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "multileader",
+    "method": "add_mleader",
+    "params": {
+      "tip": [
+        0,
+        10
+      ],
+      "landing": [
+        3,
+        12
+      ],
+      "text": "STUB TEST",
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "aligned dimension",
+    "method": "add_aligned_dimension",
+    "params": {
+      "p1": [
+        0,
+        20
+      ],
+      "p2": [
+        6,
+        24
+      ],
+      "dim_point": [
+        2,
+        24
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "angular dimension",
+    "method": "add_angular_dimension",
+    "params": {
+      "line1_start": [
+        0,
+        30
+      ],
+      "line1_end": [
+        5,
+        30
+      ],
+      "line2_start": [
+        0,
+        30
+      ],
+      "line2_end": [
+        0,
+        35
+      ],
+      "arc_point": [
+        3,
+        33
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "arc dimension",
+    "method": "add_arc_dimension",
+    "params": {
+      "center": [
+        0,
+        40
+      ],
+      "p1": [
+        5,
+        40
+      ],
+      "p2": [
+        0,
+        45
+      ],
+      "arc_point": [
+        4,
+        44
+      ],
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "ordinate dimension",
+    "method": "add_ordinate_dimension",
+    "params": {
+      "point": [
+        5,
+        50
+      ],
+      "leader_end": [
+        5,
+        53
+      ],
+      "x_axis": true,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "a line to edit",
+    "method": "add_line",
+    "params": {
+      "start": [
+        0,
+        60
+      ],
+      "end": [
+        10,
+        60
+      ],
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "ln": "handle"
+    }
+  },
+  {
+    "name": "lengthen line",
+    "method": "lengthen_line",
+    "params": {
+      "handle": "$ln",
+      "delta": 2
+    }
+  },
+  {
+    "name": "scale line to length",
+    "method": "scale_to_length",
+    "params": {
+      "handle": "$ln",
+      "length": 8
+    }
+  },
+  {
+    "name": "measure line",
+    "method": "entity_measure",
+    "params": {
+      "handle": "$ln"
+    }
+  },
+  {
+    "name": "divide line",
+    "method": "divide_curve",
+    "params": {
+      "handle": "$ln",
+      "segments": 4,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "measure line in steps",
+    "method": "measure_curve",
+    "params": {
+      "handle": "$ln",
+      "interval": 3,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "polyline for editing",
+    "method": "add_polyline",
+    "params": {
+      "vertices": [
+        [
+          0,
+          70
+        ],
+        [
+          5,
+          70
+        ],
+        [
+          5,
+          75
+        ]
+      ],
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "pl": "handle"
+    }
+  },
+  {
+    "name": "close polyline",
+    "method": "polyline_edit",
+    "params": {
+      "handle": "$pl",
+      "op": "close"
+    }
+  },
+  {
+    "name": "widen polyline",
+    "method": "polyline_edit",
+    "params": {
+      "handle": "$pl",
+      "op": "width",
+      "width": 0.1
+    }
+  },
+  {
+    "name": "reverse polyline",
+    "method": "polyline_edit",
+    "params": {
+      "handle": "$pl",
+      "op": "reverse"
+    }
+  },
+  {
+    "name": "set properties",
+    "method": "set_properties",
+    "params": {
+      "handle": "$pl",
+      "color_index": 3,
+      "linetype_scale": 2
+    }
+  },
+  {
+    "name": "draw order",
+    "method": "draw_order",
+    "params": {
+      "handles": [
+        "$pl",
+        "$ln"
+      ],
+      "op": "top"
+    }
+  },
+  {
+    "name": "group",
+    "method": "group_entities",
+    "params": {
+      "name": "STUB_GROUP",
+      "handles": [
+        "$pl",
+        "$ln"
+      ]
+    }
+  },
+  {
+    "name": "list groups",
+    "method": "list_groups",
+    "params": {}
+  },
+  {
+    "name": "ungroup",
+    "method": "ungroup",
+    "params": {
+      "name": "STUB_GROUP"
+    }
+  },
+  {
+    "name": "text to find",
+    "method": "add_text",
+    "params": {
+      "point": [
+        0,
+        80
+      ],
+      "text": "STUBWORD one",
+      "height": 0.2,
+      "layer": "STUB_TEST"
+    }
+  },
+  {
+    "name": "find text (dry run)",
+    "method": "find_replace_text",
+    "params": {
+      "find": "STUBWORD",
+      "replace": "STUBDONE",
+      "dry_run": true
+    }
+  },
+  {
+    "name": "replace text",
+    "method": "find_replace_text",
+    "params": {
+      "find": "STUBWORD",
+      "replace": "STUBDONE",
+      "dry_run": false
+    }
+  },
+  {
+    "name": "explode the hexagon",
+    "method": "explode_entity",
+    "params": {
+      "handle": "$hex"
+    }
+  },
+  {
+    "name": "purge (dry run)",
+    "method": "purge_unused",
+    "params": {
+      "dry_run": true
+    }
+  },
+  {
+    "name": "layer usage",
+    "method": "layer_usage",
+    "params": {}
+  },
+  {
+    "name": "rename layer",
+    "method": "rename_layer",
+    "params": {
+      "name": "STUB_TEST",
+      "new_name": "STUB_TEST2"
+    }
+  },
+  {
+    "name": "rename layer back",
+    "method": "rename_layer",
+    "params": {
+      "name": "STUB_TEST2",
+      "new_name": "STUB_TEST"
+    }
+  },
+  {
+    "name": "list text styles",
+    "method": "list_text_styles",
+    "params": {}
+  },
+  {
+    "name": "create text style",
+    "method": "create_text_style",
+    "params": {
+      "name": "STUB_STYLE",
+      "font": "simplex.shx",
+      "height": 0.125
+    }
+  },
+  {
+    "name": "set text style",
+    "method": "set_current_text_style",
+    "params": {
+      "name": "STUB_STYLE"
+    }
+  },
+  {
+    "name": "list dim styles",
+    "method": "list_dim_styles",
+    "params": {}
+  },
+  {
+    "name": "create dim style",
+    "method": "create_dim_style",
+    "params": {
+      "name": "STUB_DIM",
+      "text_height": 0.125,
+      "arrow_size": 0.125
+    }
+  },
+  {
+    "name": "set dim style",
+    "method": "set_current_dim_style",
+    "params": {
+      "name": "STUB_DIM"
+    }
+  },
+  {
+    "name": "list linetypes",
+    "method": "list_linetypes",
+    "params": {}
+  },
+  {
+    "name": "get units",
+    "method": "get_units",
+    "params": {}
+  },
+  {
+    "name": "set units",
+    "method": "set_units",
+    "params": {
+      "linear_precision": 4
+    }
+  },
+  {
+    "name": "set limits",
+    "method": "set_limits",
+    "params": {
+      "lower_left": [
+        0,
+        0
+      ],
+      "upper_right": [
+        420,
+        297
+      ]
+    }
+  },
+  {
+    "name": "get variable",
+    "method": "get_variable",
+    "params": {
+      "name": "LTSCALE"
+    }
+  },
+  {
+    "name": "set variable",
+    "method": "set_variable",
+    "params": {
+      "name": "LTSCALE",
+      "value": 1
+    }
+  },
+  {
+    "name": "refused variable",
+    "method": "get_variable",
+    "params": {
+      "name": "FILEDIA"
+    },
+    "expect_error": "bad_request"
+  },
+  {
+    "name": "layouts for copying",
+    "method": "list_layouts",
+    "params": {}
+  },
+  {
+    "name": "block counts",
+    "method": "block_counts",
+    "params": {}
+  },
+  {
+    "name": "list xrefs",
+    "method": "list_xrefs",
+    "params": {}
+  },
+  {
+    "name": "measure distance",
+    "method": "measure_distance",
+    "params": {
+      "p1": [
+        0,
+        0
+      ],
+      "p2": [
+        3,
+        4
+      ]
+    }
+  },
+  {
+    "name": "save view",
+    "method": "save_view",
+    "params": {
+      "name": "STUB_VIEW"
+    }
+  },
+  {
+    "name": "list views",
+    "method": "list_views",
+    "params": {}
+  },
+  {
+    "name": "restore view",
+    "method": "restore_view",
+    "params": {
+      "name": "STUB_VIEW"
+    }
+  },
+  {
+    "name": "delete scratch layer (in use: must refuse)",
+    "method": "delete_layer",
+    "params": {
+      "name": "STUB_TEST"
+    },
+    "expect_error": "in_use"
+  },
+  {
+    "name": "rename block",
+    "method": "rename_block",
+    "params": {
+      "name": "YOUR_BLOCK",
+      "new_name": "YOUR_BLOCK2"
+    },
+    "skip": true,
+    "note": "needs a block in the drawing"
+  },
+  {
+    "name": "dynamic block properties",
+    "method": "dynamic_block_properties",
+    "params": {
+      "handle": "YOUR_HANDLE"
+    },
+    "skip": true,
+    "note": "needs a dynamic block insert"
+  },
+  {
+    "name": "set dynamic block property",
+    "method": "set_dynamic_block_property",
+    "params": {
+      "handle": "YOUR_HANDLE",
+      "name": "Visibility1",
+      "value": "State1"
+    },
+    "skip": true,
+    "note": "needs a dynamic block insert"
+  },
+  {
+    "name": "repath xref",
+    "method": "set_xref_path",
+    "params": {
+      "name": "YOUR_XREF",
+      "path": "C:/path/new.dwg"
+    },
+    "skip": true,
+    "note": "needs an xref and a new path"
+  },
+  {
+    "name": "export part to dwg",
+    "method": "export_dwg_copy",
+    "params": {
+      "handles": [
+        "$ln"
+      ],
+      "path": "C:/path/not-yet-existing.dwg"
+    },
+    "skip": true,
+    "note": "set a new file path first"
+  },
+  {
+    "name": "export dxf",
+    "method": "export_dxf",
+    "params": {
+      "path": "C:/path/not-yet-existing.dxf"
+    },
+    "skip": true,
+    "note": "set a new file path first"
+  },
+  {
+    "name": "copy layout",
+    "method": "copy_layout",
+    "params": {
+      "name": "YOUR_LAYOUT",
+      "new_name": "YOUR_LAYOUT_COPY"
+    },
+    "skip": true,
+    "note": "needs a layout"
+  },
+  {
+    "name": "rename layout",
+    "method": "rename_layout",
+    "params": {
+      "name": "YOUR_LAYOUT_COPY",
+      "new_name": "YOUR_LAYOUT_2"
+    },
+    "skip": true,
+    "note": "needs a layout"
+  },
+  {
+    "name": "delete layout",
+    "method": "delete_layout",
+    "params": {
+      "name": "YOUR_LAYOUT_2"
+    },
+    "skip": true,
+    "note": "needs a layout"
+  },
+  {
+    "name": "viewport scale",
+    "method": "set_viewport_scale",
+    "params": {
+      "handle": "YOUR_VIEWPORT",
+      "scale": 0.0208333
+    },
+    "skip": true,
+    "note": "needs a viewport handle"
+  },
+  {
+    "name": "lock viewport",
+    "method": "lock_viewport",
+    "params": {
+      "handle": "YOUR_VIEWPORT",
+      "locked": true
+    },
+    "skip": true,
+    "note": "needs a viewport handle"
+  },
+  {
+    "name": "join lines",
+    "method": "join_entities",
+    "params": {
+      "handles": [
+        "YOUR_POLYLINE",
+        "YOUR_LINE"
+      ]
+    },
+    "skip": true,
+    "note": "needs a polyline and a line that touch"
+  },
+  {
+    "name": "delete empty layer",
+    "method": "delete_layer",
+    "params": {
+      "name": "YOUR_EMPTY_LAYER"
+    },
+    "skip": true,
+    "note": "needs an empty layer"
+  }
+]
