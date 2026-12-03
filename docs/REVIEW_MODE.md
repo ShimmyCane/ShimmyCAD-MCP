@@ -1,6 +1,6 @@
 # Review mode (design, not built yet)
 
-Status: planned. The rules and the change log are written and tested in Python (`server/shimmy_acad/review.py`, `tests/test_review.py`). The AutoCAD side is not built; it cannot be compiled or tested in the development container. Back to the [tool guide](TOOLS.md).
+Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Not tracked yet: moves and edits, and erases inside other tools (fillet, trim and so on). The plug-in has no `delete_layer` method yet: accept still erases the entities and reports the empty layers it left. Back to the [tool guide](TOOLS.md).
 
 ## What it does
 

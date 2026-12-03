@@ -1481,6 +1481,40 @@
           ]
         }
       ]
+    },
+    {
+      "tab": "View",
+      "panels": [
+        {
+          "panel": "Sheet index",
+          "tools": [
+            {
+              "tool": "acad_sheet_index",
+              "autocad_commands": [],
+              "words": [
+                "sheet index",
+                "sheet list",
+                "list of sheets",
+                "drawing index",
+                "sheet numbers",
+                "sheet set"
+              ],
+              "summary": "Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing\nnumbers)"
+            },
+            {
+              "tool": "acad_sheet_index_table",
+              "autocad_commands": [],
+              "words": [
+                "sheet index table",
+                "drawing list table",
+                "sheet schedule",
+                "index on cover sheet"
+              ],
+              "summary": "Draw the sheet index as an AutoCAD table at point (top-left), in the active layout or model space.\nBuilt from acad_sheet_index"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

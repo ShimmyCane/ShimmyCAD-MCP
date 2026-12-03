@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import review, review_runner, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
+from . import review, review_runner, sheetset, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -408,6 +408,38 @@ def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: 
     if save:
         _check_save_target(confirm_outside_root)
     return _call("close_drawing", {"save": save})
+
+
+@tool()
+def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
+    """Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing
+    numbers). Layout names should look like 'A-101 First Floor Plan'. set_titles saves titles, revisions or dates,
+    like {"A-101": {"revision": "2", "date": "2026-12-01"}}, to a file beside the drawing (<name>.sheets.json).
+    This is not AutoCAD's Sheet Set Manager; see docs/SHEET_SETS.md."""
+    path = _call("get_status").get("active_path") or ""
+    side = sheetset.sidecar_path(Path(path)) if path.lower().endswith(".dwg") else None
+    notes = sheetset.load_sidecar(side) if side else {}
+    if set_titles:
+        if side is None:
+            raise RuntimeError("Save the drawing as a .dwg first, so the sheet file has a place to sit.")
+        try:
+            notes = sheetset.apply_titles(notes, set_titles)
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from exc
+        sheetset.save_sidecar(side, notes)
+    return {**sheetset.build_index(_call("list_layouts").get("layouts", []), notes),
+            "sheet_file": str(side) if side else None}
+
+
+@tool()
+def acad_sheet_index_table(point: list[float], col_width: float = 2.0, text_height: float = 0.125,
+                           layer: str | None = None) -> dict[str, Any]:
+    """Draw the sheet index as an AutoCAD table at point (top-left), in the active layout or model space.
+    Built from acad_sheet_index. Check its problems first."""
+    index = acad_sheet_index()
+    values = sheetset.table_values(index)
+    table = acad_add_table(point, len(values), 4, values, col_width=col_width, text_height=text_height, layer=layer)
+    return {**table, "sheets": index["count"], "problems": index["problems"]}
 
 
 # ---------- Review mode ----------

@@ -112,7 +112,7 @@ def quick() -> Report:
     broken = []
     doc_files = [ROOT / "AGENTS.md", ROOT / "README.md", *sorted((ROOT / "docs" / "start").glob("*.md")),
                  ROOT / "docs" / "LIMITS.md", ROOT / "docs" / "OTHER_LLMS.md", ROOT / "docs" / "TOOLS.md",
-                 ROOT / "docs" / "TESTING_OFFLINE.md", ROOT / "docs" / "REVIEW_MODE.md", ROOT / "docs" / "UPDATES.md",
+                 ROOT / "docs" / "TESTING_OFFLINE.md", ROOT / "docs" / "REVIEW_MODE.md", ROOT / "docs" / "UPDATES.md", ROOT / "docs" / "SHEET_SETS.md",
                  ROOT / "docs" / "MANUAL_CHECKS.md"]
     link = re.compile(r"\]\(([^)\s]+)\)")
     for doc in doc_files:

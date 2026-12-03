@@ -48,7 +48,7 @@ GROUPS: dict[str, frozenset[str]] = {
         "acad_set_viewport_view", "acad_layout_info", "acad_add_sheet_text", "acad_add_sheet_outline",
         "acad_add_title_block", "acad_build_sheet", "acad_build_capability_demo", "acad_get_page_setup",
         "acad_set_page_setup", "acad_create_page_setup", "acad_apply_page_setup", "acad_plot_pdf",
-        "acad_export_sheet_pdf",
+        "acad_export_sheet_pdf", "acad_sheet_index", "acad_sheet_index_table",
     }),
     "review": frozenset({
         "acad_review_mode", "acad_review_round", "acad_review_status", "acad_review_accept", "acad_review_reject",

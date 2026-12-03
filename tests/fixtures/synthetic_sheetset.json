@@ -1,0 +1,64 @@
+{
+  "note": "Synthetic layouts for tests. No real project.",
+  "layouts": [
+    {
+      "name": "Model",
+      "is_model": true,
+      "tab_order": 0
+    },
+    {
+      "name": "A-101 First Floor Plan",
+      "is_model": false,
+      "tab_order": 1
+    },
+    {
+      "name": "A-102 Second Floor Plan",
+      "is_model": false,
+      "tab_order": 2
+    },
+    {
+      "name": "A-001 Cover Sheet",
+      "is_model": false,
+      "tab_order": 3
+    },
+    {
+      "name": "S-201 Foundation Plan",
+      "is_model": false,
+      "tab_order": 4
+    },
+    {
+      "name": "A-501 Details",
+      "is_model": false,
+      "tab_order": 5
+    },
+    {
+      "name": "A-501 Details Copy",
+      "is_model": false,
+      "tab_order": 6
+    },
+    {
+      "name": "Layout1",
+      "is_model": false,
+      "tab_order": 7
+    },
+    {
+      "name": "G-001",
+      "is_model": false,
+      "tab_order": 8
+    }
+  ],
+  "notes": {
+    "A-001": {
+      "title": "Cover Sheet",
+      "revision": "2",
+      "date": "2026-11-20"
+    },
+    "A-101": {
+      "revision": "1",
+      "date": "2026-11-18"
+    },
+    "Z-999": {
+      "title": "Ghost"
+    }
+  }
+}

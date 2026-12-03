@@ -1,6 +1,6 @@
 # Tool guide
 
-110 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+112 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
@@ -40,6 +40,8 @@ From version 0.2.3. When Claude calls the tools, each chat works in its own proj
 | `acad_review_status` | Shows review mode, open rounds and the change log file. Does not touch the drawing | Unverified |
 | `acad_review_accept` | Accepts review changes: erases deleted entities, removes clouds and review layers. Needs confirm | Unverified |
 | `acad_review_reject` | Rejects review changes: restores deleted entities, erases added ones and clouds. Needs confirm | Unverified |
+| `acad_sheet_index` | Builds a sheet index from layout names (number, title, revision, date) and checks the numbering. Can save titles and revisions beside the drawing. Not the Sheet Set Manager | Unverified |
+| `acad_sheet_index_table` | Draws the sheet index as a table at a point | Unverified |
 | `acad_set_projects_folder` | Set the main folder for projects. Needs your choice | Live |
 | `acad_start_project` | Make or continue a project folder (default `Project_YYMMDD`, or your own name) | Live |
 | `acad_rename_project` | Rename a project folder. Needs your agreement | Live |

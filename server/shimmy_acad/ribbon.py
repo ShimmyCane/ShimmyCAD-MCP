@@ -136,6 +136,9 @@ ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     ("acad_review_status", "Review", "Review mode", "", "review status; pending changes; open rounds; what changed"),
     ("acad_review_accept", "Review", "Review mode", "", "accept changes; approve changes; erase deleted; finalize review"),
     ("acad_review_reject", "Review", "Review mode", "", "reject changes; discard changes; restore deleted; revert round"),
+    # Sheet index (this server's own; not the Sheet Set Manager)
+    ("acad_sheet_index", "View", "Sheet index", "", "sheet index; sheet list; list of sheets; drawing index; sheet numbers; sheet set"),
+    ("acad_sheet_index_table", "View", "Sheet index", "", "sheet index table; drawing list table; sheet schedule; index on cover sheet"),
 )
 
 

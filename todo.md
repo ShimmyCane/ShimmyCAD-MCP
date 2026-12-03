@@ -19,7 +19,8 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 ## Review mode and update check (planned 2026-11-28, not released)
 - Review mode: confirm the layer names (`NCP-DELETE`, `GAI-NEW-REV-CLOUD`, or `MCP`/`AI`) and the round numbers. See `docs/REVIEW_MODE.md`.
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
-- Review mode tools: `acad_review_mode`, `acad_review_accept`, `acad_review_reject`, `acad_review_cloud`, `acad_review_status`. The rules are in `server/shimmy_acad/review.py`.
+- Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject). Track moves and edits.
+- Sheet sets: live-test `acad_sheet_index`; decide on the real Sheet Set Manager. See `docs/SHEET_SETS.md`.
 - MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.
 - Update check: decide where the release list is hosted and whether it is signed. See `docs/UPDATES.md`.
 - Update check: wire `server/shimmy_acad/updates.py` into the server, add the install script, and write the list in `tools/make_release.py`.
