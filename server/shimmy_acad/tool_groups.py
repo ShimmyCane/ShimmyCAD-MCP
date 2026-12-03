@@ -4,14 +4,18 @@ Every tool description is sent to the model on each turn, so 103 tools cost toke
 Set SHIMMY_TOOL_GROUPS to a comma list, for example "core,draw,edit". The default, "all", loads everything, so
 nothing changes for existing setups. "core" is always loaded: it holds connection, project and save tools.
 A tool that is not in any group falls into "other", so a new tool is never lost. Tests check the table is complete.
+The "stubs" group (untested tools) is opt-in: "all" leaves it out. Use "all,stubs" or "stubs" to load it.
 """
 
 from __future__ import annotations
 
 import os
 
+from .stub_specs import STUBS
+
 ENV = "SHIMMY_TOOL_GROUPS"
 ALWAYS = "core"
+OPT_IN = frozenset({"stubs"})  # groups that "all" does not load
 
 GROUPS: dict[str, frozenset[str]] = {
     "core": frozenset({
@@ -60,6 +64,8 @@ GROUPS: dict[str, frozenset[str]] = {
     "raw": frozenset({
         "acad_send_command",
     }),
+    # Untested stubs: see stub_specs.py. Not loaded by the default "all".
+    "stubs": frozenset(row[0] for row in STUBS),
 }
 
 
@@ -74,8 +80,10 @@ def requested() -> set[str]:
     """Groups named in SHIMMY_TOOL_GROUPS. Unknown names are reported, not silently dropped."""
     raw = os.environ.get(ENV, "all").strip().lower()
     if raw in ("", "all"):
-        return set(GROUPS) | {"other"}
+        return (set(GROUPS) - OPT_IN) | {"other"}
     names = {part.strip() for part in raw.split(",") if part.strip()}
+    if "all" in names:  # "all,stubs" = every normal group plus the opt-in ones named
+        names = (names - {"all"}) | (set(GROUPS) - OPT_IN) | {"other"}
     unknown = names - set(GROUPS) - {"other"}
     if unknown:
         raise ValueError(f"{ENV}: unknown group(s) {sorted(unknown)}. Known: {sorted(GROUPS)} and 'other'.")

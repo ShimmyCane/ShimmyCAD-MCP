@@ -28,9 +28,10 @@ def test_no_tool_is_in_two_groups():
             seen[name] = group
 
 
-def test_default_loads_everything(monkeypatch):
+def test_default_loads_everything_except_the_untested_stubs(monkeypatch):
     monkeypatch.delenv(tool_groups.ENV, raising=False)
-    assert all(tool_groups.enabled(n) for n in server.TOOL_DOCS)
+    assert all(tool_groups.enabled(n) for n in server.TOOL_DOCS if tool_groups.group_of(n) != "stubs")
+    assert not any(tool_groups.enabled(n) for n in server.TOOL_DOCS if tool_groups.group_of(n) == "stubs")
 
 
 def test_a_named_group_loads_only_itself_and_core(monkeypatch):

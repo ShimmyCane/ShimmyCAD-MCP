@@ -21,7 +21,7 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
 - Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject). Track moves and edits.
 - Review mode REMINDER: moves, edits and erases inside other tools (fillet, trim, redefine) are NOT tracked yet. Build it.
-- Review mode: the plug-in has no `delete_layer`; accept tells the user to delete the empty layers by hand. Add the handler.
+- Review mode: `delete_layer` now exists as an untested stub (see STUBS). Test it, then accept can drop its review layers itself.
 - Sheet sets TEST on a copy (steps in `docs/SHEET_SETS.md`): probe, list, dst inspect, table styles, table, renumber, add sheet.
 - Sheet sets: if add-sheet makes no .dwg, build the fallback (new drawing from template, then ImportSheet).
 - Sheet sets: remove sheet, subsets, reorder, sheet views, custom properties, publish.
@@ -31,6 +31,11 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.
 - Update check: decide where the release list is hosted and whether it is signed. See `docs/UPDATES.md`.
 - Update check: wire `server/shimmy_acad/updates.py` into the server, add the install script, and write the list in `tools/make_release.py`.
+
+## Untested stubs (built 2026-12-03, never run)
+- Build the plug-in on Windows. If it fails, try `dotnet build -p:NoStubs=true`, and send me the compiler errors.
+- Run `python tests/probe.py run tests/stub_cases.json` on a scratch drawing. Fix what fails; fill in the skipped cases. See `docs/STUBS.md`.
+- Promote each passing stub: move it to a real tool group and mark it in `docs/TOOLS.md`. Not covered yet: stretch, align, mline, boundary, gradients, 3D extrude, UCS.
 
 ## Table editing (from a note on guide cell 027, 2026-11-25)
 - Add tools to edit tables: cell text and notes, colours, rows, and so on. Today the MCP can only add a table

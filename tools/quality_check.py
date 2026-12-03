@@ -109,10 +109,15 @@ def quick() -> Report:
     rep.check("docs/ribbon.json matches server/shimmy_acad/ribbon.py", current == build_ribbon.build(),
               "run: python tools/build_ribbon.py")
 
+    stubs_run = subprocess.run([sys.executable, str(ROOT / "tools" / "build_stubs.py"), "--check"],
+                               capture_output=True, text=True)
+    rep.check("docs/STUBS.md and tests/stub_cases.json match stub_specs.py", stubs_run.returncode == 0,
+              "run: python tools/build_stubs.py")
+
     broken = []
     doc_files = [ROOT / "AGENTS.md", ROOT / "README.md", *sorted((ROOT / "docs" / "start").glob("*.md")),
                  ROOT / "docs" / "LIMITS.md", ROOT / "docs" / "OTHER_LLMS.md", ROOT / "docs" / "TOOLS.md",
-                 ROOT / "docs" / "TESTING_OFFLINE.md", ROOT / "docs" / "REVIEW_MODE.md", ROOT / "docs" / "UPDATES.md", ROOT / "docs" / "SHEET_SETS.md",
+                 ROOT / "docs" / "TESTING_OFFLINE.md", ROOT / "docs" / "REVIEW_MODE.md", ROOT / "docs" / "UPDATES.md", ROOT / "docs" / "SHEET_SETS.md", ROOT / "docs" / "STUBS.md",
                  ROOT / "docs" / "MANUAL_CHECKS.md"]
     link = re.compile(r"\]\(([^)\s]+)\)")
     for doc in doc_files:

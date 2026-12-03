@@ -2270,6 +2270,9 @@ def mcp_guide_prompt() -> str:
     )
 
 
+from . import stubs  # noqa: E402,F401  (registers the untested stub tools in their own group)
+
+
 def main() -> None:
     shimmy_log.setup_logging()
     log.info("starting shimmycad-mcp MCP server %s", __version__)

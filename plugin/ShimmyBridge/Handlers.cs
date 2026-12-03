@@ -185,7 +185,7 @@ namespace ShimmyBridge
                 case "sheetset_list":
                 case "sheetset_add_sheet":
                 case "sheetset_renumber": return "SheetSets";
-                default: return "Dispatch";
+                default: return IsStub(method) ? "Stubs" : "Dispatch";
             }
         }
 
@@ -290,7 +290,9 @@ namespace ShimmyBridge
                 case "sheetset_add_sheet": return SheetSetAddSheet(p);
                 case "sheetset_renumber": return SheetSetRenumber(p);
                 case "change_text": return ChangeText(p);
-                default: throw new BridgeException("unknown_method", $"Unknown method '{method}'.");
+                default:
+                    if (IsStub(method)) return StubDispatch(method, p);
+                    throw new BridgeException("unknown_method", $"Unknown method '{method}'.");
             }
         }
 

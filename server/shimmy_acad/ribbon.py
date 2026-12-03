@@ -11,8 +11,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .stub_specs import STUBS
+
 # tool, tab, panel, AutoCAD commands, drafter's words (separated by ";")
-ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
+_BASE_ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     # Home > Draw
     ("acad_add_line", "Home", "Draw", "LINE", "draw a line; wall line; straight line; line between two points"),
     ("acad_add_polyline", "Home", "Draw", "PLINE", "polyline; closed shape; outline; boundary; rectangle; lines joined"),
@@ -146,6 +148,10 @@ ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     ("acad_dst_inspect", "View", "Sheet set", "SHEETSET", "inspect dst file; dst format; look at sheet set file"),
     ("acad_sheet_profile", "View", "Sheet set", "SHEETSET", "sheet numbering profile; company profile; numbering convention; sheet number formats"),
 )
+
+# The untested stubs (stub_specs.py) are listed here from their own table, so there is one source for them.
+ENTRIES: tuple[tuple[str, str, str, str, str], ...] = _BASE_ENTRIES + tuple(
+    (row[0], row[2], row[3], row[4], row[5]) for row in STUBS)
 
 
 STOP = frozenset({"a", "an", "the", "of", "to", "do", "does", "how", "what", "is", "this", "that", "and", "or",

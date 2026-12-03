@@ -86,6 +86,128 @@
                 "free curve through points"
               ],
               "summary": "Add a smooth spline through fit points: points = [[x, y], ...] (3 to 10000)"
+            },
+            {
+              "tool": "acad_add_ellipse",
+              "autocad_commands": [
+                "ELLIPSE"
+              ],
+              "words": [
+                "ellipse",
+                "oval",
+                "elliptical shape"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_point",
+              "autocad_commands": [
+                "POINT"
+              ],
+              "words": [
+                "point",
+                "marker point",
+                "node"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_xline",
+              "autocad_commands": [
+                "XLINE"
+              ],
+              "words": [
+                "construction line",
+                "infinite line",
+                "xline"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_ray",
+              "autocad_commands": [
+                "RAY"
+              ],
+              "words": [
+                "ray",
+                "half infinite line"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_polygon",
+              "autocad_commands": [
+                "POLYGON"
+              ],
+              "words": [
+                "polygon",
+                "hexagon",
+                "octagon",
+                "regular shape",
+                "sides"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_donut",
+              "autocad_commands": [
+                "DONUT"
+              ],
+              "words": [
+                "donut",
+                "ring",
+                "filled circle",
+                "annulus"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_region",
+              "autocad_commands": [
+                "REGION"
+              ],
+              "words": [
+                "region",
+                "2d solid area",
+                "face from curves"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_solid2d",
+              "autocad_commands": [
+                "SOLID"
+              ],
+              "words": [
+                "filled triangle",
+                "filled quad",
+                "solid fill 2d"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_divide_curve",
+              "autocad_commands": [
+                "DIVIDE"
+              ],
+              "words": [
+                "divide",
+                "equal parts",
+                "split into equal spaces"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_measure_curve",
+              "autocad_commands": [
+                "MEASURE"
+              ],
+              "words": [
+                "measure",
+                "mark every distance",
+                "spacing points"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -303,6 +425,85 @@
                 "update hatch after boundary moved"
               ],
               "summary": "Refresh an associative hatch from its linked boundary: its loops are rebuilt from the boundary's current shape,\nthen the hatch is re-evaluated"
+            },
+            {
+              "tool": "acad_explode",
+              "autocad_commands": [
+                "EXPLODE"
+              ],
+              "words": [
+                "explode",
+                "break apart",
+                "ungroup block",
+                "explode block",
+                "explode polyline"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_join",
+              "autocad_commands": [
+                "JOIN"
+              ],
+              "words": [
+                "join",
+                "combine lines",
+                "merge into polyline"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_lengthen_line",
+              "autocad_commands": [
+                "LENGTHEN"
+              ],
+              "words": [
+                "lengthen",
+                "make longer",
+                "make shorter",
+                "extend by distance"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_polyline_edit",
+              "autocad_commands": [
+                "PEDIT"
+              ],
+              "words": [
+                "polyline edit",
+                "close polyline",
+                "open polyline",
+                "reverse",
+                "polyline width",
+                "convert line to polyline"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_draw_order",
+              "autocad_commands": [
+                "DRAWORDER"
+              ],
+              "words": [
+                "draw order",
+                "bring to front",
+                "send to back",
+                "send behind"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_scale_to_length",
+              "autocad_commands": [
+                "SCALE"
+              ],
+              "words": [
+                "make it this long",
+                "scale to length",
+                "set length"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -390,6 +591,42 @@
                 "plottable"
               ],
               "summary": "Set whether a layer plots"
+            },
+            {
+              "tool": "acad_delete_layer",
+              "autocad_commands": [
+                "LAYDEL"
+              ],
+              "words": [
+                "delete layer",
+                "remove layer",
+                "layer delete"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_rename_layer",
+              "autocad_commands": [
+                "RENAME"
+              ],
+              "words": [
+                "rename layer",
+                "change layer name"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_layer_usage",
+              "autocad_commands": [
+                "LAYER"
+              ],
+              "words": [
+                "layer usage",
+                "how many objects on each layer",
+                "empty layers",
+                "unused layers"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -505,6 +742,149 @@
               "summary": "Everything drawn in a space, with coordinates: lines, polylines (with bulges), circles, arcs, text,\ndimensions (with AutoCAD's measurement) and viewports"
             }
           ]
+        },
+        {
+          "panel": "Modeling",
+          "tools": [
+            {
+              "tool": "acad_add_box",
+              "autocad_commands": [
+                "BOX"
+              ],
+              "words": [
+                "box",
+                "cuboid",
+                "3d block",
+                "solid box"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_cylinder",
+              "autocad_commands": [
+                "CYLINDER"
+              ],
+              "words": [
+                "cylinder",
+                "round column",
+                "pipe solid"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_sphere",
+              "autocad_commands": [
+                "SPHERE"
+              ],
+              "words": [
+                "sphere",
+                "ball",
+                "3d round"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        },
+        {
+          "panel": "Properties",
+          "tools": [
+            {
+              "tool": "acad_set_properties",
+              "autocad_commands": [
+                "PROPERTIES"
+              ],
+              "words": [
+                "change layer",
+                "change colour",
+                "change linetype",
+                "lineweight",
+                "linetype scale",
+                "properties of object"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_list_linetypes",
+              "autocad_commands": [
+                "LINETYPE"
+              ],
+              "words": [
+                "linetypes",
+                "list linetypes",
+                "loaded linetypes"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        },
+        {
+          "panel": "Groups",
+          "tools": [
+            {
+              "tool": "acad_group",
+              "autocad_commands": [
+                "GROUP"
+              ],
+              "words": [
+                "group",
+                "make a group",
+                "select together"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_ungroup",
+              "autocad_commands": [
+                "UNGROUP"
+              ],
+              "words": [
+                "ungroup",
+                "remove group"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_list_groups",
+              "autocad_commands": [
+                "GROUP"
+              ],
+              "words": [
+                "list groups",
+                "what groups exist"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        },
+        {
+          "panel": "Utilities",
+          "tools": [
+            {
+              "tool": "acad_entity_measure",
+              "autocad_commands": [
+                "MEASUREGEOM"
+              ],
+              "words": [
+                "length of line",
+                "area of polyline",
+                "measure object",
+                "how big is this"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_measure_distance",
+              "autocad_commands": [
+                "DIST"
+              ],
+              "words": [
+                "distance between two points",
+                "how far",
+                "angle between points"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
         }
       ]
     },
@@ -552,6 +932,54 @@
                 "correct text"
               ],
               "summary": "Find and replace text that is already in the drawing (single-line and multi-line text).\n\nThe text is changed in place: its position, layer, height and colour stay the same.\nSearches every layout, Model included, unless layout names one"
+            },
+            {
+              "tool": "acad_find_replace_text",
+              "autocad_commands": [
+                "FIND"
+              ],
+              "words": [
+                "find and replace text",
+                "change wording",
+                "search text",
+                "replace text"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_list_text_styles",
+              "autocad_commands": [
+                "STYLE"
+              ],
+              "words": [
+                "text styles",
+                "fonts in drawing",
+                "list fonts"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_create_text_style",
+              "autocad_commands": [
+                "STYLE"
+              ],
+              "words": [
+                "new text style",
+                "add font style",
+                "create text style"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_current_text_style",
+              "autocad_commands": [
+                "STYLE"
+              ],
+              "words": [
+                "set current text style",
+                "use this text style"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -625,6 +1053,87 @@
                 "change dimension text"
               ],
               "summary": "Override the text a dimension shows (for example '4 TYP')"
+            },
+            {
+              "tool": "acad_add_aligned_dimension",
+              "autocad_commands": [
+                "DIMALIGNED"
+              ],
+              "words": [
+                "aligned dimension",
+                "dimension along a slanted line"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_angular_dimension",
+              "autocad_commands": [
+                "DIMANGULAR"
+              ],
+              "words": [
+                "angle dimension",
+                "angular dimension",
+                "angle between lines"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_arc_dimension",
+              "autocad_commands": [
+                "DIMARC"
+              ],
+              "words": [
+                "arc length dimension",
+                "curved dimension"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_add_ordinate_dimension",
+              "autocad_commands": [
+                "DIMORDINATE"
+              ],
+              "words": [
+                "ordinate dimension",
+                "datum dimension",
+                "coordinate dimension"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_list_dim_styles",
+              "autocad_commands": [
+                "DIMSTYLE"
+              ],
+              "words": [
+                "dimension styles",
+                "list dimension styles"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_create_dim_style",
+              "autocad_commands": [
+                "DIMSTYLE"
+              ],
+              "words": [
+                "new dimension style",
+                "create dimension style",
+                "arrow size",
+                "dimension text height"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_current_dim_style",
+              "autocad_commands": [
+                "DIMSTYLE"
+              ],
+              "words": [
+                "set current dimension style",
+                "use this dimension style"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -654,6 +1163,19 @@
                 "cloud shape"
               ],
               "summary": "Turn a closed polyline into a revision cloud: scalloped arcs that bow OUTWARD"
+            },
+            {
+              "tool": "acad_add_wipeout",
+              "autocad_commands": [
+                "WIPEOUT"
+              ],
+              "words": [
+                "wipeout",
+                "mask",
+                "cover area",
+                "blank out"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -714,6 +1236,24 @@
                 "table style names"
               ],
               "summary": "List the table styles in the drawing and which one is current"
+            }
+          ]
+        },
+        {
+          "panel": "Leaders",
+          "tools": [
+            {
+              "tool": "acad_add_mleader",
+              "autocad_commands": [
+                "MLEADER"
+              ],
+              "words": [
+                "leader",
+                "callout",
+                "note with arrow",
+                "multileader"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         }
@@ -828,6 +1368,55 @@
                 "drawings in library"
               ],
               "summary": "List the .dwg files in the project's block library folder (library/)"
+            },
+            {
+              "tool": "acad_block_counts",
+              "autocad_commands": [
+                "COUNT"
+              ],
+              "words": [
+                "count blocks",
+                "how many of each block",
+                "block schedule",
+                "fixture count"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_rename_block",
+              "autocad_commands": [
+                "RENAME"
+              ],
+              "words": [
+                "rename block",
+                "change block name"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_dynamic_block_properties",
+              "autocad_commands": [
+                "PROPERTIES"
+              ],
+              "words": [
+                "dynamic block",
+                "block parameters",
+                "visibility state",
+                "block properties"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_dynamic_block_property",
+              "autocad_commands": [
+                "PROPERTIES"
+              ],
+              "words": [
+                "change dynamic block",
+                "set visibility state",
+                "set block size"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },
@@ -921,6 +1510,30 @@
                 "pictures in drawing"
               ],
               "summary": "List the pictures (raster images) in the active drawing: handle, file name, origin, width and height.\nUse the handle with acad_transform (move) to move a picture."
+            },
+            {
+              "tool": "acad_list_xrefs",
+              "autocad_commands": [
+                "XREF"
+              ],
+              "words": [
+                "list xrefs",
+                "attached references",
+                "missing xref"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_xref_path",
+              "autocad_commands": [
+                "XREF"
+              ],
+              "words": [
+                "repath xref",
+                "change xref path",
+                "fix missing xref"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         }
@@ -1137,6 +1750,35 @@
                 "8.5 by 11 sheet"
               ],
               "summary": "Render what is drawn (from AutoCAD) to an 8.5 x 11 sheet with the version log in the lower right.\n\nWrites .pdf (or .png for a preview)"
+            }
+          ]
+        },
+        {
+          "panel": "Export",
+          "tools": [
+            {
+              "tool": "acad_export_dwg_copy",
+              "autocad_commands": [
+                "WBLOCK"
+              ],
+              "words": [
+                "export selection to dwg",
+                "wblock",
+                "save part of drawing"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_export_dxf",
+              "autocad_commands": [
+                "DXFOUT"
+              ],
+              "words": [
+                "export dxf",
+                "save as dxf",
+                "dxf file"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         }
@@ -1597,6 +2239,212 @@
                 "sheet number formats"
               ],
               "summary": "Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds\n(for example A-5xx)"
+            }
+          ]
+        },
+        {
+          "panel": "Named Views",
+          "tools": [
+            {
+              "tool": "acad_save_view",
+              "autocad_commands": [
+                "VIEW"
+              ],
+              "words": [
+                "save view",
+                "named view",
+                "remember this view"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_restore_view",
+              "autocad_commands": [
+                "VIEW"
+              ],
+              "words": [
+                "restore view",
+                "go to saved view",
+                "named view"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_list_views",
+              "autocad_commands": [
+                "VIEW"
+              ],
+              "words": [
+                "list views",
+                "saved views"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tab": "Manage",
+      "panels": [
+        {
+          "panel": "Cleanup",
+          "tools": [
+            {
+              "tool": "acad_purge_unused",
+              "autocad_commands": [
+                "PURGE"
+              ],
+              "words": [
+                "purge",
+                "clean up drawing",
+                "remove unused layers",
+                "remove unused blocks",
+                "reduce file size"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        },
+        {
+          "panel": "Settings",
+          "tools": [
+            {
+              "tool": "acad_get_units",
+              "autocad_commands": [
+                "UNITS"
+              ],
+              "words": [
+                "units",
+                "drawing units",
+                "what units",
+                "precision"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_units",
+              "autocad_commands": [
+                "UNITS"
+              ],
+              "words": [
+                "set units",
+                "change units",
+                "architectural units",
+                "decimal units",
+                "precision"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_limits",
+              "autocad_commands": [
+                "LIMITS"
+              ],
+              "words": [
+                "drawing limits",
+                "set limits"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_get_variable",
+              "autocad_commands": [
+                "SETVAR"
+              ],
+              "words": [
+                "system variable",
+                "read setting",
+                "ltscale value"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_set_variable",
+              "autocad_commands": [
+                "SETVAR"
+              ],
+              "words": [
+                "set system variable",
+                "change ltscale",
+                "change dimscale",
+                "point style"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tab": "Layout",
+      "panels": [
+        {
+          "panel": "Layouts",
+          "tools": [
+            {
+              "tool": "acad_delete_layout",
+              "autocad_commands": [
+                "LAYOUT"
+              ],
+              "words": [
+                "delete layout",
+                "remove sheet tab"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_rename_layout",
+              "autocad_commands": [
+                "LAYOUT"
+              ],
+              "words": [
+                "rename layout",
+                "change sheet tab name"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_copy_layout",
+              "autocad_commands": [
+                "LAYOUT"
+              ],
+              "words": [
+                "copy layout",
+                "duplicate sheet",
+                "clone layout"
+              ],
+              "summary": "UNTESTED"
+            }
+          ]
+        },
+        {
+          "panel": "Layout Viewports",
+          "tools": [
+            {
+              "tool": "acad_set_viewport_scale",
+              "autocad_commands": [
+                "VPSCALE"
+              ],
+              "words": [
+                "viewport scale",
+                "set scale",
+                "1/4 inch scale",
+                "change viewport scale"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_lock_viewport",
+              "autocad_commands": [
+                "VPLOCK"
+              ],
+              "words": [
+                "lock viewport",
+                "unlock viewport",
+                "display lock"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         }
