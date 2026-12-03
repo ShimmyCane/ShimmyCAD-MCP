@@ -182,7 +182,9 @@ namespace ShimmyBridge
                 case "add_table": return "Geometry";
                 case "list_table_styles": return "Geometry";
                 case "sheetset_probe":
-                case "sheetset_list": return "SheetSets";
+                case "sheetset_list":
+                case "sheetset_add_sheet":
+                case "sheetset_renumber": return "SheetSets";
                 default: return "Dispatch";
             }
         }
@@ -285,6 +287,8 @@ namespace ShimmyBridge
                 case "list_table_styles": return ListTableStyles();
                 case "sheetset_probe": return SheetSetProbe();
                 case "sheetset_list": return SheetSetList(p);
+                case "sheetset_add_sheet": return SheetSetAddSheet(p);
+                case "sheetset_renumber": return SheetSetRenumber(p);
                 case "change_text": return ChangeText(p);
                 default: throw new BridgeException("unknown_method", $"Unknown method '{method}'.");
             }

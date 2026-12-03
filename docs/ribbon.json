@@ -1503,46 +1503,6 @@
       "tab": "View",
       "panels": [
         {
-          "panel": "Sheet index",
-          "tools": [
-            {
-              "tool": "acad_sheet_index",
-              "autocad_commands": [],
-              "words": [
-                "sheet index",
-                "sheet list",
-                "list of sheets",
-                "drawing index",
-                "sheet numbers",
-                "sheet set"
-              ],
-              "summary": "Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing\nnumbers)"
-            },
-            {
-              "tool": "acad_sheet_index_table",
-              "autocad_commands": [],
-              "words": [
-                "sheet index table",
-                "drawing list table",
-                "sheet schedule",
-                "index on cover sheet"
-              ],
-              "summary": "Draw the sheet index as a normal AutoCAD table at point (top-left)"
-            },
-            {
-              "tool": "acad_sheet_profile",
-              "autocad_commands": [],
-              "words": [
-                "sheet numbering profile",
-                "company profile",
-                "numbering convention",
-                "sheet number formats"
-              ],
-              "summary": "Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds\n(for example A-5xx)"
-            }
-          ]
-        },
-        {
           "panel": "Sheet set",
           "tools": [
             {
@@ -1554,7 +1514,7 @@
                 "sheet set manager available",
                 "check sheet set manager"
               ],
-              "summary": "Check whether AutoCAD's Sheet Set Manager is available through COM on this PC"
+              "summary": "Check whether AutoCAD's Sheet Set Manager is available through COM on this PC, and which of its classes are\nregistered"
             },
             {
               "tool": "acad_sheetset_list",
@@ -1565,9 +1525,53 @@
                 "list sheets in a dst",
                 "sheet set file",
                 "open sheet set",
-                "dst sheets"
+                "sheet list",
+                "sheet folders",
+                "sheet paths"
               ],
-              "summary": "List the sheets (number, title, name) in a Sheet Set Manager .dst file, read only, through AutoCAD's own\nSheet Set Manager"
+              "summary": "Read a sheet set (.dst) through AutoCAD's Sheet Set Manager: its sheets (number, title, name, revision, drawing\nfile), subsets, the folder where new sheets are created, the template layout, and how the drawing files sit in\nfolders"
+            },
+            {
+              "tool": "acad_sheetset_add_sheet",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "add a sheet",
+                "new sheet",
+                "new drawing for sheet",
+                "sheet from template",
+                "load title block"
+              ],
+              "summary": "Add a sheet to a sheet set through AutoCAD's Sheet Set Manager"
+            },
+            {
+              "tool": "acad_sheetset_renumber",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "renumber sheets",
+                "rename sheets",
+                "change sheet number",
+                "change sheet title",
+                "revision number"
+              ],
+              "summary": "Re-number or re-name sheets in a sheet set, through AutoCAD's Sheet Set Manager"
+            },
+            {
+              "tool": "acad_sheetset_table",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "sheet list table",
+                "sheet index table",
+                "drawing list table",
+                "sheet schedule",
+                "index on cover sheet"
+              ],
+              "summary": "Draw a sheet set's index as a normal AutoCAD table at point (top-left): sheet, title, revision, date"
             },
             {
               "tool": "acad_dst_inspect",
@@ -1580,6 +1584,19 @@
                 "look at sheet set file"
               ],
               "summary": "Look at a .dst file's format, size and hash without AutoCAD"
+            },
+            {
+              "tool": "acad_sheet_profile",
+              "autocad_commands": [
+                "SHEETSET"
+              ],
+              "words": [
+                "sheet numbering profile",
+                "company profile",
+                "numbering convention",
+                "sheet number formats"
+              ],
+              "summary": "Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds\n(for example A-5xx)"
             }
           ]
         }

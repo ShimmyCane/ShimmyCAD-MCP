@@ -1,102 +1,103 @@
 # Sheet sets
 
-Status: the sheet index (option B) is built and tested offline. The real Sheet Set Manager (option A) is a design only.
-Nothing here has been run against AutoCAD yet.
+Status: written and tested against a fake Sheet Set Manager (`tests/sim_sheetset.py`). The plug-in side is **not compiled
+and has never run in AutoCAD**. Everything is marked Unverified until a live run. See the test plan below.
 
-## What a drafter wants
+Decision (2026-12-03): the real Sheet Set Manager only. The earlier layout-name index was removed.
 
-A list of sheets with numbers, titles and revisions that stays in step with the layouts, and a way to put that list
-on a cover sheet. AutoCAD's Sheet Set Manager (SSM) does this with a `.dst` file. This server can do part of it today
-without SSM.
+## What it does
 
-## Options
+| Tool | Does |
+|---|---|
+| `acad_sheetset_probe` | Is the Sheet Set Manager COM class on this PC, and which classes are registered |
+| `acad_sheetset_list` | Sheets, subsets, template, new-sheet folder, and how the drawing files sit in folders; flags duplicate numbers, missing titles, missing files, drawings outside the sheet set's folder |
+| `acad_sheetset_add_sheet` | Adds a sheet, which in AutoCAD makes a new drawing file from the template layout. Optional subset, template, folder, and a title block xref |
+| `acad_sheetset_renumber` | Re-numbers or re-names sheets (also title, description, revision, revision date), checked for clashes first |
+| `acad_sheetset_table` | Draws the index as a normal AutoCAD table, in the drawing's table style or one you name |
+| `acad_list_table_styles` | The table styles in the open drawing |
+| `acad_dst_inspect` | Format, size and hash of a `.dst`, read only, no AutoCAD |
+| `acad_sheet_profile` | A company's numbering profile (below) |
 
-| | What | Works today | Needs AutoCAD to test |
-|---|---|---|---|
-| A | Drive the real SSM from the plug-in through its COM objects (`AcSmComponents`: sheet set manager, database, `AddNewSheet`, `ImportSheet`, `CreateSubset`) | No | Yes |
-| B | Build the index from layout names, keep titles and revisions in `<drawing>.sheets.json`, draw it as a table | Yes | Only for the table |
-| C | Edit the `.dst` file directly | No | Yes. Not recommended: the format is not documented in a source we have checked |
+## How it works, and why
 
-**Recommendation:** use B now, and build A only if you want sheets to open and publish from SSM. B covers the index and
-numbering checks, and it never touches a `.dst`, so it cannot damage one.
+Autodesk documents the Sheet Set Manager as a set of COM objects and states that "DST files should only be modified using
+Sheet Set Manager objects" ([Guidelines for Modifying a Sheet Set](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-ActiveX-SSO/files/GUID-6D7E2FAD-BA29-4123-B4DF-52F9EE6E6AA7.htm)).
+So the plug-in never edits the file. Facts taken from the Autodesk reference (checked 2026-12-03):
 
-## What B does (built)
+- Entry point is the manager object: `OpenDatabase(filename, bFailIfAlreadyOpen)`, `CreateDatabase`, `FindOpenDatabase`,
+  `Close` ([AcSmSheetSetMgr](https://help.autodesk.com/cloudhelp/2021/ENU/AutoCAD-ActiveX-SSO/files/GUID-3B1B55A7-2C9D-49C3-87E6-EA4A849A6352.htm)).
+- A change needs `LockDb`, then `UnlockDb(owner, commit)`. `commit=false` rolls back by reloading the file, and every
+  object pointer is then invalid ([Create or Open a Sheet Set Database](https://help.autodesk.com/cloudhelp/2021/ENU/AutoCAD-ActiveX-SSO/files/GUID-A72E5F7E-D18F-4171-8D30-58FEFCC76E03.htm)).
+  The plug-in locks once per tool call, makes all its changes, and commits once. Any error rolls back.
+- `GetSheetSet()` gives the sheet set. `GetSheetEnumerator()` lists its components in order, and `Next` returns nothing at
+  the end. A component is a sheet or a subset (`GetTypeName`); subsets nest
+  ([AcSmSheetSet members](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-ActiveX/files/GUID-D28ACEC0-BA5A-4568-B05F-7B60EBD08AF7.htm)).
+- Sheet members: `GetNumber/SetNumber`, `GetTitle/SetTitle`, `GetName/SetName`, `GetDesc/SetDesc`, `GetLayout/SetLayout`,
+  revision number and date, issue purpose, category, do-not-plot
+  ([AcSmSheet](https://help.autodesk.com/cloudhelp/2016/ENU/AutoCAD-ActiveX/files/GUID-C3AA3D37-1B2F-42DB-87ED-7738884F3499.htm)).
+- Adding a sheet: `AddNewSheet(name, desc)` builds the sheet but does **not** insert it; `InsertComponent(newSheet, beforeComp)`
+  does (null means the end). `ImportSheet` takes a layout reference for an existing drawing and also needs `InsertComponent`
+  ([Add a Sheet Set to a Database](https://help.autodesk.com/cloudhelp/2021/ENU/AutoCAD-ActiveX-SSO/files/GUID-8254B527-CD84-474D-90B0-E8233D12A332.htm)).
+- Where new sheets go and which template they use: `SetNewSheetLocation(fileRef)` and `SetDefDwtLayout(layoutRef)`, on the
+  sheet set and on each subset. `GetNewSheetLocation` and `GetDefDwtLayout` read them back.
+- This is the legacy Sheet Set Manager. The API does not cover the web version added in AutoCAD 2023.
+- The type library is `AcSmComponents24` (shown in the 2021 docs); the plug-in finds the newest `AcSmComponents*` class that
+  is registered, so it does not hard-code a number.
 
-- `acad_sheet_index`: reads layouts named like `A-101 First Floor Plan`. Sorts by discipline (G, C, L, A, S, M, E, P, F, T),
-  then number. Reports duplicate numbers, missing titles, layouts with no number (left out), and notes for a sheet that
-  no longer exists. `set_titles` saves title, revision and date beside the drawing.
-- `acad_sheet_index_table`: draws that index as an AutoCAD table.
-- Synthetic test data: `tests/fixtures/synthetic_sheetset.json` (invented layout names, one duplicate, one unnumbered
-  layout, one stale note). Tests: `tests/test_sheetset.py`.
+## Not yet confirmed (read before the first live run)
 
-Limits: one drawing only (sheets in other drawings are not seen). Revision and date are what you type, not read from a
-title block. Layout names must follow the convention.
+- Whether `AddNewSheet` plus `InsertComponent` makes the new `.dwg` on disk, or only the sheet set entry. The tool reports
+  `file` and `file_exists` so you can see. If no file appears, the fallback is to create the drawing from the template with
+  `acad_new_drawing` and `ImportSheet` it. Do not build that until the live run says it is needed.
+- The accessors on the reference objects that give a file name. The docs show `ResolveFileName` (and `GetReference` for a
+  missing file). The plug-in tries `ResolveFileName` and `GetFileName`, by return value and by reference, and lists in
+  `notes` any that failed. That output tells us the right one.
+- The COM class names used to build file and layout references (`AcSmFileReference`, `AcSmAcDbLayoutReference`). The probe
+  reports whether each is registered.
+- Passing "null" for the insert position through late binding. If it fails, the plug-in falls back to `InsertComponentAfter`
+  with the last sheet.
 
-## What A would need (not built)
+## Title blocks
 
-Facts from the SSM COM documentation, to be checked against a real install before any code is written:
+"XF title block" was taken to mean a title block drawing attached as an xref. If you meant something else, say so.
 
-- Open through the sheet set manager object, load a `.dst`, and lock the database before any edit, then unlock.
-- Add sheets with `AddNewSheet` (new layout) or `ImportSheet` (existing layout), and subsets with `CreateSubset`.
-- It is the legacy SSM only. Whether the 2026 and 2027 interop assemblies match is unchecked.
-- Third-party interop packages exist; prefer the Autodesk-shipped assemblies to avoid a new dependency.
-- Plug-in work: new handlers in `plugin/ShimmyBridge/`, a Python tool per handler, live tests on a copy of a sheet set.
-- Destructive operations (remove sheet, delete subset) would need `confirm=true`.
+- **From the template:** a template layout (`template_file` + `template_layout`) that already holds the title block. Every
+  new sheet starts with it. This is how Sheet Set Manager is normally used.
+- **As an xref:** `title_block_xref` opens the new sheet's drawing, attaches the title block with `acad_attach_xref`, and
+  saves. If that fails the sheet still exists; the reply says why. Not tested.
+- Sheet set fields in a title block (number, title that update from the set) are a template matter, not done here.
 
-Sketch only, as text, so it is not compiled or shipped:
+## Paths and folders
 
-```
-open  : SheetSetManager.OpenDatabase(path, false)
-edit  : db.LockDb(db) ... db.GetSheetSet().AddNewSheet(name, desc) ... db.UnlockDb(db, true)
-```
-
-## Test plan
-
-1. Offline (done): `pytest tests/test_sheetset.py`.
-2. Bench: open a scratch drawing with 4 layouts named by the convention; run `acad_sheet_index`, then
-   `acad_sheet_index_table`; check the table by eye.
-3. Before building A: open a real sheet set on a copy; list its sheets through a throwaway script; compare to the index.
-
-## Decisions made (2026-12-03)
-
-- Use the real Sheet Set Manager, and have `.dst` access.
-- The index table is a normal AutoCAD table in the drawing's default table style. `acad_list_table_styles` lists
-  the styles, and `table_style` on `acad_add_table` and `acad_sheet_index_table` picks one.
-- Sheet numbers change from company to company: letter-number (`A-101`, `A-1`), number-number (`1-01`), or letter and
-  three digits. Layout parsing accepts all of these. A company profile records which formats it uses (below).
-- Moves and edits in review mode are wanted but not tracked yet; they are on the to-do list with a reminder.
-- Later: show all of this in the MCP Guide.
-
-## What is built for A (read side only, unverified)
-
-- Plug-in (`Handlers.SheetSets.cs`, not compiled here): `sheetset_probe` finds the registered `AcSmComponents` COM class;
-  `sheetset_list` opens a `.dst` and lists its sheets. Both use late binding (`dynamic`), so the file compiles without
-  the Sheet Set Manager interop assembly, and a wrong method name shows up as a runtime error, not a build break.
-- Server: `acad_sheetset_probe`, `acad_sheetset_list`, `acad_dst_inspect` (no AutoCAD: reports format, size and hash,
-  and never writes).
-- Not built: anything that writes to a sheet set (add or import a sheet, change a number or title, subsets, sheet list
-  table, publish). These wait until the read side has been seen to work on a copy of a real sheet set.
-
-## Typical ways people work with a sheet set
-
-Listed from general knowledge of AutoCAD, to be checked on a real install:
-
-- The Sheet Set Manager palette: sheets, subsets, sheet views, custom properties.
-- Sheet set fields in title blocks, so numbers and titles update from the set.
-- Its own sheet list table (a table that updates from the set).
-- Publish and eTransmit from the set.
-- Scripts or plug-ins through the COM objects (what A uses).
+`acad_sheetset_list` reports, for the sheet set file's own folder: the folder each sheet drawing is in (relative to it
+when inside), drawings outside it, missing files, and whether new sheets would be created inside that folder
+(`server/shimmy_acad/sheetset_paths.py`). Windows paths on any platform.
 
 ## Company numbering profiles
 
-`acad_sheet_index(profile="name")` folds each index into a profile; `acad_sheet_profile` shows it and records what a
-range means (`A-5xx` = details). Profiles hold company data, so they live in
-`%LOCALAPPDATA%\ShimmyACAD2027\profiles\`, not in git. `profiles/default.json` is the empty template.
-The profile records formats and sample titles per range (such as `A-1xx`). It does not guess meanings: you set those.
-It does not yet change how layouts are parsed; that comes once there are real profiles to learn from.
+`acad_sheetset_list(profile="name")` records the sheets in a profile; `acad_sheet_profile` shows it and stores what a range
+means (`A-5xx` = details). Formats it knows: `A-101` and `A-1`, `A-1.01`, `1-01`. Profiles hold company data, so they live
+in `%LOCALAPPDATA%\ShimmyACAD2027\profiles\`, not in git; `profiles/default.json` is the empty template. Meanings are set
+by you, not guessed. Profiles do not change how numbers are read yet.
+
+## Safety
+
+Every write copies the `.dst` to `<name>.dst.bak-<date-time>` first, checks the request in Python before sending it, and
+rolls back on any error. A sheet's number and name change in the set; the drawing file is not renamed. Reading is
+read-only. Removing sheets is not built.
+
+## Test plan (on your laptop, on a COPY of a sheet set)
+
+1. `acad_sheetset_probe`. Expect `available: true`, a prefix like `AcSmComponents24`, classes registered. Report the output.
+2. `acad_sheetset_list` on a copy. Compare to the Sheet Set Manager palette: sheets, subsets, numbers, titles. Read `notes`.
+3. `acad_dst_inspect` on the same file. Note the format. Does it match what `acad_sheetset_list` found?
+4. `acad_list_table_styles`, then `acad_sheetset_table` with the default style and with a named style. Check by eye.
+5. `acad_sheetset_renumber`: change one title, then swap two numbers. Check the palette. Try a clash: it must refuse.
+6. `acad_sheetset_add_sheet` with a template. Is the new `.dwg` on disk? Is the template's title block in it?
+7. Same with `title_block_xref`.
+8. Open the `.bak-` file's sheet set to confirm the backup is good. Then restore it.
 
 ## Still open
 
-- Run `acad_sheetset_probe`, then `acad_sheetset_list` on a copy of a real sheet set, and report what comes back.
-- Then decide the write side: which edits, and which need `confirm=true`.
-- Check that the table style names listed match what you see in AutoCAD.
+- Remove a sheet, create or reorder subsets, sheet views, custom properties, publish, eTransmit.
+- Let a company profile guide number parsing once real profiles exist.

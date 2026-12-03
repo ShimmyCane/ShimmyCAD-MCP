@@ -16,11 +16,11 @@ from typing import Any
 
 SCHEMA = 1
 
-# Layer names. These are the spellings in the design notes. "NCP" may have meant "MCP": change the prefix here
-# (and in the tests) before any drawing uses review mode.
-DELETE_PREFIX = "NCP-DELETE"
+# Layer names. The delete prefix was confirmed as MCP on 2026-12-03. The cloud prefix GAI is as in the design notes.
+# Change a prefix here (and in the tests) before any drawing uses review mode.
+DELETE_PREFIX = "MCP-DELETE"
 CLOUD_PREFIX = "GAI-NEW-REV-CLOUD"
-DELETE_LAYER = re.compile(r"^NCP-DELETE-(\d{4}-\d{2}-\d{2})-(\d+)$")
+DELETE_LAYER = re.compile(r"^MCP-DELETE-(\d{4}-\d{2}-\d{2})-(\d+)$")
 CLOUD_LAYER = re.compile(r"^GAI-NEW-REV-CLOUD-(\d+)$")
 
 OPEN = "open"
@@ -29,7 +29,7 @@ REJECTED = "rejected"
 
 
 def delete_layer_name(day: dt.date, round_no: int) -> str:
-    """NCP-DELETE-2026-11-28-1: the date, then the round number, which counts up through the drawing."""
+    """MCP-DELETE-2026-11-28-1: the date, then the round number, which counts up through the drawing."""
     return f"{DELETE_PREFIX}-{day:%Y-%m-%d}-{round_no}"
 
 

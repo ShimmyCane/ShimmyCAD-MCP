@@ -136,14 +136,15 @@ ENTRIES: tuple[tuple[str, str, str, str, str], ...] = (
     ("acad_review_status", "Review", "Review mode", "", "review status; pending changes; open rounds; what changed"),
     ("acad_review_accept", "Review", "Review mode", "", "accept changes; approve changes; erase deleted; finalize review"),
     ("acad_review_reject", "Review", "Review mode", "", "reject changes; discard changes; restore deleted; revert round"),
-    # Sheet index (this server's own; not the Sheet Set Manager)
-    ("acad_sheet_index", "View", "Sheet index", "", "sheet index; sheet list; list of sheets; drawing index; sheet numbers; sheet set"),
-    ("acad_sheet_index_table", "View", "Sheet index", "", "sheet index table; drawing list table; sheet schedule; index on cover sheet"),
-    ("acad_sheet_profile", "View", "Sheet index", "", "sheet numbering profile; company profile; numbering convention; sheet number formats"),
-    ("acad_sheetset_probe", "View", "Sheet set", "SHEETSET", "sheet set manager available; check sheet set manager"),
-    ("acad_sheetset_list", "View", "Sheet set", "SHEETSET", "list sheets in a dst; sheet set file; open sheet set; dst sheets"),
-    ("acad_dst_inspect", "View", "Sheet set", "SHEETSET", "inspect dst file; dst format; look at sheet set file"),
     ("acad_list_table_styles", "Annotate", "Tables", "TABLESTYLE", "table styles; list table styles; table style names"),
+    # Sheet Set Manager
+    ("acad_sheetset_probe", "View", "Sheet set", "SHEETSET", "sheet set manager available; check sheet set manager"),
+    ("acad_sheetset_list", "View", "Sheet set", "SHEETSET", "list sheets in a dst; sheet set file; open sheet set; sheet list; sheet folders; sheet paths"),
+    ("acad_sheetset_add_sheet", "View", "Sheet set", "SHEETSET", "add a sheet; new sheet; new drawing for sheet; sheet from template; load title block"),
+    ("acad_sheetset_renumber", "View", "Sheet set", "SHEETSET", "renumber sheets; rename sheets; change sheet number; change sheet title; revision number"),
+    ("acad_sheetset_table", "View", "Sheet set", "SHEETSET", "sheet list table; sheet index table; drawing list table; sheet schedule; index on cover sheet"),
+    ("acad_dst_inspect", "View", "Sheet set", "SHEETSET", "inspect dst file; dst format; look at sheet set file"),
+    ("acad_sheet_profile", "View", "Sheet set", "SHEETSET", "sheet numbering profile; company profile; numbering convention; sheet number formats"),
 )
 
 

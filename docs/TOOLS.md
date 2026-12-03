@@ -1,6 +1,6 @@
 # Tool guide
 
-117 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+118 tools. Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 
@@ -35,17 +35,18 @@ From version 0.2.3. When Claude calls the tools, each chat works in its own proj
 | `acad_project_status` | The remembered main folder, the default project name and existing project names | Live |
 | `acad_find_tool` | Searches the ribbon catalogue for a tool by a drafter's words or an AutoCAD command name. Does not touch AutoCAD | Unverified |
 | `acad_review_depth` | Sets or shows how many result checks run (off, quick, standard, deep). Does not touch AutoCAD | Unverified |
-| `acad_review_mode` | Turns review mode on or off: saves a branch copy, then deletes go to an `NCP-DELETE` layer and adds get a rev cloud. Needs a saved .dwg | Unverified |
+| `acad_review_mode` | Turns review mode on or off: saves a branch copy, then deletes go to an `MCP-DELETE` layer and adds get a rev cloud. Needs a saved .dwg | Unverified |
 | `acad_review_round` | Starts a new review round, closes the last (draws its clouds) and freezes its layers | Unverified |
 | `acad_review_status` | Shows review mode, open rounds and the change log file. Does not touch the drawing | Unverified |
 | `acad_review_accept` | Accepts review changes: erases deleted entities, removes clouds and review layers. Needs confirm | Unverified |
 | `acad_review_reject` | Rejects review changes: restores deleted entities, erases added ones and clouds. Needs confirm | Unverified |
-| `acad_sheet_index` | Builds a sheet index from layout names (number, title, revision, date) and checks the numbering. Can save titles and revisions beside the drawing. Not the Sheet Set Manager | Unverified |
-| `acad_sheet_index_table` | Draws the sheet index as a table at a point | Unverified |
-| `acad_sheet_profile` | Shows or updates a company's sheet numbering profile (formats seen, what each range holds). Stored on this PC | Unverified |
-| `acad_sheetset_probe` | Checks that the Sheet Set Manager is available through COM. Changes nothing | Unverified |
-| `acad_sheetset_list` | Lists the sheets in a `.dst` file through the Sheet Set Manager, read only | Unverified |
+| `acad_sheetset_probe` | Checks that the Sheet Set Manager is available through COM and which classes are registered. Changes nothing | Unverified |
+| `acad_sheetset_list` | Reads a `.dst` through the Sheet Set Manager: sheets, subsets, template, new-sheet folder, how drawing files sit in folders, problems. Read only | Unverified |
+| `acad_sheetset_add_sheet` | Adds a sheet (a new drawing file) to a sheet set from its template layout; can attach a title block xref. Makes a backup of the `.dst` first | Unverified |
+| `acad_sheetset_renumber` | Re-numbers or re-names sheets in a sheet set after checking for clashes. Makes a backup first | Unverified |
+| `acad_sheetset_table` | Draws the sheet set's index as a normal AutoCAD table in the chosen table style | Unverified |
 | `acad_dst_inspect` | Shows a `.dst` file's format, size and hash without AutoCAD. Read only | Unverified |
+| `acad_sheet_profile` | Shows or updates a company's sheet numbering profile. Stored on this PC | Unverified |
 | `acad_list_table_styles` | Lists the drawing's table styles and the current one | Unverified |
 | `acad_set_projects_folder` | Set the main folder for projects. Needs your choice | Live |
 | `acad_start_project` | Make or continue a project folder (default `Project_YYMMDD`, or your own name) | Live |

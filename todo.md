@@ -17,13 +17,15 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Table editing tools: cell text and notes, colours, rows (see Table editing)
 
 ## Review mode and update check (planned 2026-11-28, not released)
-- Review mode: confirm the layer names (`NCP-DELETE`, `GAI-NEW-REV-CLOUD`, or `MCP`/`AI`) and the round numbers. See `docs/REVIEW_MODE.md`.
+- Review mode: confirm the cloud layer prefix (`GAI-NEW-REV-CLOUD`, or `AI`/`MCP`). Delete prefix is `MCP-DELETE`. See `docs/REVIEW_MODE.md`.
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
 - Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject). Track moves and edits.
 - Review mode REMINDER: moves, edits and erases inside other tools (fillet, trim, redefine) are NOT tracked yet. Build it.
 - Review mode: the plug-in has no `delete_layer`; accept tells the user to delete the empty layers by hand. Add the handler.
-- Sheet sets: live-test `acad_sheetset_probe`, `acad_sheetset_list`, `acad_sheet_index` and the table styles. See `docs/SHEET_SETS.md`.
-- Sheet sets: write side of the real Sheet Set Manager (add sheet, number, title) once the read side works.
+- Sheet sets TEST on a copy (steps in `docs/SHEET_SETS.md`): probe, list, dst inspect, table styles, table, renumber, add sheet.
+- Sheet sets: if add-sheet makes no .dwg, build the fallback (new drawing from template, then ImportSheet).
+- Sheet sets: remove sheet, subsets, reorder, sheet views, custom properties, publish.
+- Sheet sets: confirm what 'XF title block' means; today it is a title block xref or the template's own.
 - Sheet profiles: let a company profile drive layout parsing once real profiles exist. Template is `profiles/default.json`.
 - MCP Guide: show review mode and sheet sets in the guide drawing once both are live-tested.
 - MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.

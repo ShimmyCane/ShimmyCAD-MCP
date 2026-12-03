@@ -19,9 +19,9 @@ def test_delete_is_a_move_and_accept_erases(tmp_path):
     sim, s = make(tmp_path)
     h = sim.add("A-WALL", (0, 0), (10, 0))
     out = s.track_delete(h)
-    assert out["tracked"] and sim.entities[h]["layer"] == "NCP-DELETE-2026-12-03-1"
+    assert out["tracked"] and sim.entities[h]["layer"] == "MCP-DELETE-2026-12-03-1"
     s.accept(None)
-    assert h not in sim.entities and "NCP-DELETE-2026-12-03-1" not in sim.layers
+    assert h not in sim.entities and "MCP-DELETE-2026-12-03-1" not in sim.layers
 
 
 def test_reject_restores_layer(tmp_path):
@@ -61,8 +61,8 @@ def test_new_round_freezes_older(tmp_path):
     s.begin_round("second")
     h2 = sim.add("A-WALL", (5, 5), (6, 6))
     s.track_delete(h2)
-    assert sim.layers["NCP-DELETE-2026-12-03-1"]["frozen"] is True
-    assert sim.layers["NCP-DELETE-2026-12-03-2"]["frozen"] is False
+    assert sim.layers["MCP-DELETE-2026-12-03-1"]["frozen"] is True
+    assert sim.layers["MCP-DELETE-2026-12-03-2"]["frozen"] is False
 
 
 def test_freeze_current_layer_falls_back(tmp_path):
@@ -78,7 +78,7 @@ def test_missing_delete_layer_is_reported(tmp_path):
     h = sim.add("A-WALL", (0, 0), (1, 1))
     s.track_delete(h)
     rep = s.accept(None)
-    assert rep["layers_left"] == ["NCP-DELETE-2026-12-03-1"]
+    assert rep["layers_left"] == ["MCP-DELETE-2026-12-03-1"]
     assert h not in sim.entities
 
 
@@ -115,6 +115,6 @@ def test_cloud_scales_with_size():
 
 def test_manual_layer_message_names_the_layers():
     from shimmy_acad import server
-    out = server._manual_layers({"layers_left": ["NCP-DELETE-2026-12-03-1"]})
-    assert "NCP-DELETE-2026-12-03-1" in out["ask_user"] and "delete" in out["ask_user"].lower()
+    out = server._manual_layers({"layers_left": ["MCP-DELETE-2026-12-03-1"]})
+    assert "MCP-DELETE-2026-12-03-1" in out["ask_user"] and "delete" in out["ask_user"].lower()
     assert "ask_user" not in server._manual_layers({"layers_left": []})

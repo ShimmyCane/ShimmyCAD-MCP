@@ -16,13 +16,13 @@ A toggle that makes the AI's work visible in the drawing, and lets a drafter acc
 
 ## Layers and rounds
 
-- Deletes go to `NCP-DELETE-<yyyy-mm-dd>-<n>`. The round number `n` counts up through the drawing.
+- Deletes go to `MCP-DELETE-<yyyy-mm-dd>-<n>`. The round number `n` counts up through the drawing.
 - New work is marked with a rev cloud on `GAI-NEW-REV-CLOUD-<n>`. `n` counts up through the drawing.
 - A new tracked command freezes the older open rounds' layers, so the newest change is the one on screen.
 - Accept erases the deleted entities, removes the rev clouds, and deletes the review layers.
 - Reject moves deleted entities back to the layer they came from, erases added entities, and removes the clouds and layers.
 
-**Confirm the names.** The design notes say `NCP` and `GAI`. `NCP` may have meant `MCP`. The names are constants in `review.py` and are used as written until you say otherwise.
+**Names.** Deletes use `MCP-DELETE` (confirmed 2026-12-03). Clouds use `GAI-NEW-REV-CLOUD` as in the design notes. Both are constants in `review.py`.
 
 ## The change log
 
@@ -53,7 +53,7 @@ The diagnostic runs each tool on a scratch drawing and reports the failures. It 
 
 ## Open questions
 
-1. Layer names: `NCP-DELETE` and `GAI-NEW-REV-CLOUD` as written, or `MCP-DELETE` and `AI-NEW-REV-CLOUD`?
+1. Layer names: `MCP-DELETE` is settled. Is `GAI-NEW-REV-CLOUD` right, or should it be `AI-NEW-REV-CLOUD` or `MCP-NEW-REV-CLOUD`?
 2. Round numbers: count through the whole drawing (as written), or restart each day?
 3. Rev cloud size: fixed in inches on the sheet, or a fraction of the sheet's scale? A small rectangle gets a small cloud either way.
 4. Should the branch files be kept on accept or reject? (Proposed: keep them all, as you asked.)

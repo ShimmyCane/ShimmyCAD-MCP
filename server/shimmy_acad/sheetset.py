@@ -1,131 +1,123 @@
-"""A sheet index built from the layouts in a drawing. No AutoCAD calls here.
+"""Sheet set rules: checks and plans for the real Sheet Set Manager. No AutoCAD calls here.
 
-This is not AutoCAD's Sheet Set Manager (.dst files). It reads layout names that follow a number-and-title
-convention ("A-101 First Floor Plan"), adds titles and revisions kept in a small file beside the drawing, checks
-the numbering, and returns rows for an index table. See docs/SHEET_SETS.md for why, and for the real Sheet Set Manager.
+The plug-in reads and writes the sheet set (.dst) through AutoCAD's own Sheet Set Manager objects. This module checks
+what comes back (duplicate numbers, missing titles, missing files) and checks a re-number or re-name request before
+anything is sent, so a clash is caught while nothing has changed. A sheet row is a dict with:
+number, title, name, subset, file, file_exists, revision, revision_date, description.
 """
 
 from __future__ import annotations
 
-import json
 import re
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
-SCHEMA = 1
-# Letters, optional dash, digits, optional .digits: A-101, A101, S-201.1. Then a separator and the title.
-NAME = re.compile(r"^(?P<number>[A-Za-z]{1,3}[-.]?\d{1,4}(?:\.\d{1,2})?|\d{1,3}[-.]\d{1,3})(?:[\s_-]+(?P<title>.+))?$")
-# The usual drawing-set order. Unknown discipline letters sort after these, alphabetically.
+EDITABLE = ("number", "title", "name", "description", "revision", "revision_date")
+# The usual drawing-set order. Unknown discipline letters sort after these.
 ORDER = "GCLASMEPFT"
 
 
-@dataclass
-class Sheet:
-    layout: str
-    number: str
-    title: str
-    revision: str = ""
-    date: str = ""
-    discipline: str = ""
-    problems: tuple[str, ...] = ()
-
-    def row(self) -> list[str]:
-        return [self.number, self.title, self.revision, self.date]
+def key(number: str) -> str:
+    """How two sheet numbers are compared: case and spaces do not count. 'a-101' and 'A-101 ' are one number."""
+    return re.sub(r"\s+", "", number or "").upper()
 
 
-def sidecar_path(drawing: Path) -> Path:
-    return drawing.with_name(f"{drawing.stem}.sheets.json")
-
-
-def normalise(number: str) -> str:
-    """A101, a-101 and A-101 are one sheet number: letters upper-cased, one dash."""
-    m = re.match(r"^([A-Za-z]+)[-.]?(\d.*)$", number.strip())
-    return f"{m[1].upper()}-{m[2]}" if m else number.strip().upper()
-
-
-def parse_layout(name: str) -> tuple[str, str] | None:
-    m = NAME.match(name.strip())
-    return (normalise(m["number"]), (m["title"] or "").strip()) if m else None
-
-
-def sort_key(sheet: Sheet) -> tuple[int, str, float, str]:
-    letters = re.match(r"[A-Z]+", sheet.number)
+def sort_key(row: dict[str, Any]) -> tuple[int, str, float, str]:
+    number = key(row.get("number", ""))
+    letters = re.match(r"[A-Z]+", number)
     prefix = letters[0] if letters else ""
     rank = ORDER.find(prefix[:1]) if prefix else -1
-    tail = re.search(r"\d.*", sheet.number)
-    try:
-        numeric = float(tail[0]) if tail else 0.0
-    except ValueError:
-        numeric = 0.0
-    return (rank if rank >= 0 else len(ORDER), prefix, numeric, sheet.number)
+    tail = re.search(r"\d+(?:\.\d+)?", number)
+    return (rank if rank >= 0 else len(ORDER), prefix, float(tail[0]) if tail else 0.0, number)
 
 
-def load_sidecar(path: Path) -> dict[str, dict[str, str]]:
-    if not path.is_file():
-        return {}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("schema") != SCHEMA:
-        raise ValueError(f"{path.name}: unknown sheet file schema {data.get('schema')!r}")
-    return {str(k): {str(a): str(b) for a, b in v.items()} for k, v in data.get("sheets", {}).items()}
+def sheets_only(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [r for r in rows if r.get("type", "sheet") == "sheet"]
 
 
-def save_sidecar(path: Path, sheets: dict[str, dict[str, str]]) -> None:
-    tmp = path.with_suffix(".json.part")
-    tmp.write_text(json.dumps({"schema": SCHEMA, "sheets": sheets}, indent=2, sort_keys=True), encoding="utf-8")
-    tmp.replace(path)
-
-
-def build_index(layouts: list[dict[str, Any]], notes: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
-    """Rows and problems. `layouts` is the plug-in's list_layouts result; the model tab is skipped. `notes` maps a
-    sheet number to {title, revision, date} and wins over the layout name's title."""
-    notes = {normalise(k): v for k, v in (notes or {}).items()}
-    sheets: list[Sheet] = []
-    unnumbered: list[str] = []
-    for lay in layouts:
-        name = str(lay.get("name", ""))
-        if lay.get("is_model") or name.lower() == "model":
-            continue
-        parsed = parse_layout(name)
-        if parsed is None:
-            unnumbered.append(name)
-            continue
-        number, title = parsed
-        extra = notes.get(number, {})
-        sheets.append(Sheet(layout=name, number=number, title=extra.get("title") or title,
-                            revision=extra.get("revision", ""), date=extra.get("date", ""),
-                            discipline=number[0]))
+def validate(rows: list[dict[str, Any]]) -> list[str]:
+    """Problems worth showing the user. Order in the sheet set is kept as it is; this only reports."""
     problems: list[str] = []
     seen: dict[str, str] = {}
-    for s in sheets:
-        if s.number in seen:
-            problems.append(f"Sheet number {s.number} is used by '{seen[s.number]}' and '{s.layout}'.")
-        seen.setdefault(s.number, s.layout)
-        if not s.title:
-            problems.append(f"Sheet {s.number} has no title. Add one in the layout name or with set_titles.")
-    for name in unnumbered:
-        problems.append(f"Layout '{name}' has no sheet number (expected like 'A-101 First Floor Plan'). Left out.")
-    for number in notes:
-        if number not in seen:
-            problems.append(f"The sheet file has notes for {number}, but no layout has that number.")
-    sheets.sort(key=sort_key)
-    return {"sheets": [{"number": s.number, "title": s.title, "revision": s.revision, "date": s.date,
-                        "layout": s.layout} for s in sheets],
-            "count": len(sheets), "problems": problems}
+    for r in sheets_only(rows):
+        label = r.get("name") or r.get("number") or "(unnamed)"
+        num = key(r.get("number", ""))
+        if not num:
+            problems.append(f"Sheet '{label}' has no number.")
+        elif num in seen:
+            problems.append(f"Sheet number {r['number']} is used by '{seen[num]}' and '{label}'.")
+        else:
+            seen[num] = label
+        if not (r.get("title") or "").strip():
+            problems.append(f"Sheet {r.get('number') or label} has no title.")
+        if r.get("file") and r.get("file_exists") is False:
+            problems.append(f"Sheet {r.get('number') or label}: the drawing file is missing: {r['file']}")
+    return problems
 
 
-def table_values(index: dict[str, Any]) -> list[list[str]]:
-    """Header row plus one row per sheet, ready for acad_add_table."""
-    return [["SHEET", "TITLE", "REV", "DATE"]] + [[s["number"], s["title"], s["revision"], s["date"]]
-                                                   for s in index["sheets"]]
+def table_values(rows: list[dict[str, Any]], sort: bool = False) -> list[list[str]]:
+    """Header row plus one row per sheet, for acad_add_table. Sheet set order is kept unless sort=True."""
+    sheets = sheets_only(rows)
+    if sort:
+        sheets = sorted(sheets, key=sort_key)
+    return [["SHEET", "TITLE", "REV", "DATE"]] + [
+        [r.get("number", ""), r.get("title", ""), r.get("revision", ""), r.get("revision_date", "")] for r in sheets]
 
 
-def apply_titles(notes: dict[str, dict[str, str]], updates: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
-    """Merge {number: {title, revision, date}} into the notes. Unknown keys are refused, so a typo is not stored."""
-    out = {k: dict(v) for k, v in notes.items()}
-    for number, fields in updates.items():
-        bad = set(fields) - {"title", "revision", "date"}
-        if bad:
-            raise ValueError(f"Sheet {number}: only title, revision and date can be set, not {sorted(bad)}.")
-        out.setdefault(normalise(number), {}).update({k: str(v)[:120] for k, v in fields.items()})
-    return out
+def _find(rows: list[dict[str, Any]], match: dict[str, str]) -> dict[str, Any]:
+    if not match or set(match) - {"number", "name"}:
+        raise ValueError("Each change needs match: {\"number\": ...} or {\"name\": ...}.")
+    field, wanted = next(iter(match.items()))
+    hits = [r for r in sheets_only(rows)
+            if (key(r.get("number", "")) == key(wanted) if field == "number" else r.get("name") == wanted)]
+    if not hits:
+        raise ValueError(f"No sheet with {field} '{wanted}'.")
+    if len(hits) > 1:
+        raise ValueError(f"{len(hits)} sheets have {field} '{wanted}'. Match by name instead.")
+    return hits[0]
+
+
+def plan_changes(rows: list[dict[str, Any]], changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Check a list of {match, set} edits against the current rows. Returns the edits to send, each with the sheet's
+    current number and name. Raises ValueError, changing nothing, if a sheet is missing, a field cannot be set, or the
+    numbers would clash once all edits are applied. Swapping two numbers in one request is allowed."""
+    if not changes:
+        raise ValueError("No changes given.")
+    after = {id(r): dict(r) for r in sheets_only(rows)}
+    changed: set[int] = set()
+    plan: list[dict[str, Any]] = []
+    for change in changes:
+        row = _find(rows, change.get("match") or {})
+        values = change.get("set") or {}
+        bad = set(values) - set(EDITABLE)
+        if bad or not values:
+            raise ValueError(f"set must use only {list(EDITABLE)}; got {sorted(bad) or 'nothing'}.")
+        clean = {k: str(v).strip() for k, v in values.items()}
+        if clean.get("number") == "" or clean.get("name") == "":
+            raise ValueError("A sheet's number and name cannot be blank.")
+        after[id(row)].update(clean)
+        changed.add(id(row))
+        plan.append({"number": row.get("number", ""), "name": row.get("name", ""), "set": clean})
+    # Only a clash that these edits create counts. A duplicate that was already there is reported by validate().
+    counts: dict[str, int] = {}
+    for r in after.values():
+        counts[key(r.get("number", ""))] = counts.get(key(r.get("number", "")), 0) + 1
+    for ident in changed:
+        number = after[ident].get("number", "")
+        if counts[key(number)] > 1:
+            raise ValueError(f"These edits would give two sheets the number {number}: nothing was changed.")
+    return plan
+
+
+def validate_new_sheet(rows: list[dict[str, Any]], number: str, title: str, name: str | None) -> str:
+    """Check a new sheet before it is made. Returns the sheet name to use (default: number and title)."""
+    if not number.strip():
+        raise ValueError("A new sheet needs a number.")
+    if any(key(r.get("number", "")) == key(number) for r in sheets_only(rows)):
+        raise ValueError(f"Sheet number {number} is already in the sheet set.")
+    chosen = (name or f"{number.strip()} {title.strip()}").strip()
+    if any((r.get("name") or "").lower() == chosen.lower() for r in sheets_only(rows)):
+        raise ValueError(f"A sheet named '{chosen}' already exists. Give a different name.")
+    bad = [c for c in '<>/\\":;?*|=`' if c in chosen]
+    if bad:
+        raise ValueError(f"The sheet name cannot contain {' '.join(bad)} (it becomes the drawing's file name).")
+    return chosen

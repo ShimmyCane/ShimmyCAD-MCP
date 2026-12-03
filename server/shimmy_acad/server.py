@@ -27,7 +27,7 @@ from typing import Any, Callable, TypeVar, cast
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import dst, review, review_runner, sheet_profiles, sheetset, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
+from . import dst, review, review_runner, sheet_profiles, sheetset, sheetset_paths, __version__, log as shimmy_log, policy, projects, review_depth, ribbon, tool_groups
 from .bridge_client import BridgeClient, BridgeError, BridgeUnavailable, default_info_path
 
 log = logging.getLogger("shimmy_acad.server")
@@ -410,36 +410,52 @@ def acad_close(save: bool = False, confirm: bool = False, confirm_outside_root: 
     return _call("close_drawing", {"save": save})
 
 
-def _sheet_notes() -> tuple[Path | None, dict[str, dict[str, str]], str]:
-    path = _call("get_status").get("active_path") or ""
-    if not path.lower().endswith(".dwg"):
-        return None, {}, ""
-    side = sheetset.sidecar_path(Path(path))
-    return side, sheetset.load_sidecar(side), Path(path).name
+def _checked_dst(path: str, confirm_outside_root: bool) -> Path:
+    if not isinstance(path, str) or Path(path).suffix.lower() != ".dst":
+        raise policy.PolicyError("bad_request", "That is not a .dst file.")
+    if not policy.is_absolute_path(path):
+        raise policy.PolicyError("bad_request", "Give the full path to the .dst file.")
+    resolved = Path(path) if path.startswith("\\\\") else Path(path).resolve()
+    if not policy.is_allowed(resolved) and not confirm_outside_root:
+        raise RuntimeError("The sheet set is outside the project folder. Ask the user, then retry with "
+                           "confirm_outside_root=true.")
+    return resolved
+
+
+def _read_sheetset(dst_path: Path) -> dict[str, Any]:
+    return _call("sheetset_list", {"path": str(dst_path)})
 
 
 @tool()
-def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None,
-                     profile: str | None = None) -> dict[str, Any]:
-    """Build a sheet index from the layouts: number, title, revision, date, with problems (duplicate or missing
-    numbers). Layout names should look like 'A-101 First Floor Plan' (also 'A101 ...' or '1-01 ...'). set_titles saves
-    titles, revisions or dates, like {"A-101": {"revision": "2", "date": "2026-12-01"}}, to a file beside the drawing
-    (<name>.sheets.json). profile names a company numbering profile to fold this index into (see acad_sheet_profile).
-    For AutoCAD's own Sheet Set Manager, see acad_sheetset_list."""
-    side, notes, drawing = _sheet_notes()
-    if set_titles:
-        if side is None:
-            raise RuntimeError("Save the drawing as a .dwg first, so the sheet file has a place to sit.")
-        try:
-            notes = sheetset.apply_titles(notes, set_titles)
-        except ValueError as exc:
-            raise RuntimeError(str(exc)) from exc
-        sheetset.save_sidecar(side, notes)
-    index = sheetset.build_index(_call("list_layouts").get("layouts", []), notes)
-    out = {**index, "sheet_file": str(side) if side else None}
+def acad_sheetset_probe() -> dict[str, Any]:
+    """Check whether AutoCAD's Sheet Set Manager is available through COM on this PC, and which of its classes are
+    registered. Changes nothing. Run this first on a new PC."""
+    return _call("sheetset_probe")
+
+
+@tool()
+def acad_sheetset_list(path: str, profile: str | None = None, confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Read a sheet set (.dst) through AutoCAD's Sheet Set Manager: its sheets (number, title, name, revision, drawing
+    file), subsets, the folder where new sheets are created, the template layout, and how the drawing files sit in
+    folders. Checks for duplicate numbers, missing titles and missing files. Read only. profile names a company
+    numbering profile to record these sheets in (see acad_sheet_profile). A file outside the project folder needs
+    confirm_outside_root=true; ask the user first."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    data = _read_sheetset(resolved)
+    rows = data.get("rows", [])
+    out: dict[str, Any] = {
+        "name": data.get("name"), "description": data.get("description"),
+        "sheet_count": len(sheetset.sheets_only(rows)),
+        "rows": rows,
+        "problems": sheetset.validate(rows),
+        "new_sheet_location": data.get("new_sheet_location"),
+        "template": {"file": data.get("template_file"), "layout": data.get("template_layout")},
+        "folders": sheetset_paths.analyse(str(resolved), data.get("new_sheet_location"), rows),
+        "notes": data.get("notes", []),
+    }
     if profile:
         try:
-            prof = sheet_profiles.observe(sheet_profiles.load(profile), index["sheets"], drawing or "unsaved")
+            prof = sheet_profiles.observe(sheet_profiles.load(profile), sheetset.sheets_only(rows), resolved.name)
             out["profile_saved"] = str(sheet_profiles.save(prof))
         except ValueError as exc:
             raise RuntimeError(str(exc)) from exc
@@ -447,22 +463,103 @@ def acad_sheet_index(set_titles: dict[str, dict[str, str]] | None = None,
 
 
 @tool()
-def acad_sheet_index_table(point: list[float], col_width: float = 2.0, text_height: float = 0.125,
-                           layer: str | None = None, table_style: str | None = None) -> dict[str, Any]:
-    """Draw the sheet index as a normal AutoCAD table at point (top-left). table_style names a style from
-    acad_list_table_styles; leave it out for the drawing's current (default) style. Check the index problems first."""
-    index = acad_sheet_index()
-    values = sheetset.table_values(index)
+def acad_sheetset_add_sheet(
+    path: str,
+    number: str,
+    title: str,
+    name: str | None = None,
+    description: str = "",
+    subset: str | None = None,
+    template_file: str | None = None,
+    template_layout: str | None = None,
+    new_sheet_dir: str | None = None,
+    title_block_xref: str | None = None,
+    xref_point: list[float] | None = None,
+    confirm_outside_root: bool = False,
+) -> dict[str, Any]:
+    """Add a sheet to a sheet set through AutoCAD's Sheet Set Manager. In AutoCAD this creates a new drawing file for
+    the sheet, from the sheet set's template layout. number and title are required; name defaults to 'number title'
+    (it becomes the file name). subset puts it in a named subset. template_file (a .dwt or .dwg) and template_layout
+    set the template layout for new sheets (it stays set for later sheets); new_sheet_dir sets the folder for new
+    sheets. title_block_xref attaches a title block drawing to the new sheet as an xref, at xref_point (default 0,0).
+    A dated backup of the .dst is made first. Reports the new drawing's path and whether the file exists. Unverified:
+    try it on a copy of a sheet set."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    try:
+        chosen = sheetset.validate_new_sheet(rows, number, title, name)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    params: dict[str, Any] = {"path": str(resolved), "number": number.strip(), "title": title.strip(), "name": chosen,
+                              "description": description}
+    if subset:
+        params["subset"] = subset
+    if new_sheet_dir:
+        params["new_sheet_dir"] = new_sheet_dir
+    if template_file or template_layout:
+        if not (template_file and template_layout):
+            raise RuntimeError("Give both template_file and template_layout, or neither.")
+        if Path(template_file).suffix.lower() not in (".dwt", ".dwg"):
+            raise RuntimeError("template_file must be a .dwt or .dwg file.")
+        params["template_file"], params["template_layout"] = template_file, template_layout
+    result = _call("sheetset_add_sheet", params)
+    if title_block_xref:
+        result["title_block"] = _attach_title_block(result, title_block_xref, xref_point, confirm_outside_root)
+    return result
+
+
+def _attach_title_block(added: dict[str, Any], xref: str, point: list[float] | None, outside: bool) -> dict[str, Any]:
+    """Open the new sheet's drawing, attach the title block as an xref, save. Reported, never raised: the sheet
+    already exists, so a failure here must not hide that."""
+    file = added.get("file")
+    if not file or added.get("file_exists") is not True:
+        return {"done": False, "why": "The sheet's drawing file was not found, so the title block was not attached."}
+    try:
+        acad_open(file, confirm_outside_root=outside)
+        attached = acad_attach_xref(xref, point or [0.0, 0.0], confirm_outside_root=outside)
+        saved = _call("save_drawing")
+        return {"done": True, "xref": attached.get("handle"), "saved": bool(saved)}
+    except Exception as exc:  # noqa: BLE001  (reported to the caller)
+        return {"done": False, "why": str(exc)}
+
+
+@tool()
+def acad_sheetset_renumber(path: str, changes: list[dict[str, Any]], confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Re-number or re-name sheets in a sheet set, through AutoCAD's Sheet Set Manager. changes is a list like
+    [{"match": {"number": "A-101"}, "set": {"number": "A-1.1", "title": "Level 1 Plan"}}]. match uses number or name;
+    set can hold number, title, name, description, revision, revision_date. Checked first: a missing sheet or a
+    number clash stops everything before anything changes (swapping two numbers in one request is fine). One
+    commit for all changes, and a dated backup of the .dst first. The drawing files are not renamed."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    try:
+        plan = sheetset.plan_changes(rows, changes)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    sent = [{"match": {"name": p["name"]} if p["name"] else {"number": p["number"]}, "set": p["set"]} for p in plan]
+    return {**_call("sheetset_renumber", {"path": str(resolved), "changes": sent}), "checked_changes": len(plan)}
+
+
+@tool()
+def acad_sheetset_table(path: str, point: list[float], col_width: float = 2.0, text_height: float = 0.125,
+                        layer: str | None = None, table_style: str | None = None, sort: bool = False,
+                        confirm_outside_root: bool = False) -> dict[str, Any]:
+    """Draw a sheet set's index as a normal AutoCAD table at point (top-left): sheet, title, revision, date. Uses the
+    drawing's current table style, or table_style (see acad_list_table_styles). Sheet set order is kept unless
+    sort=true. Reads the sheet set through the Sheet Set Manager; check its problems first."""
+    resolved = _checked_dst(path, confirm_outside_root)
+    rows = _read_sheetset(resolved).get("rows", [])
+    values = sheetset.table_values(rows, sort=sort)
     table = acad_add_table(point, len(values), 4, values, col_width=col_width, text_height=text_height,
                            layer=layer, table_style=table_style)
-    return {**table, "sheets": index["count"], "problems": index["problems"]}
+    return {**table, "sheets": len(values) - 1, "problems": sheetset.validate(rows)}
 
 
 @tool()
 def acad_sheet_profile(name: str, company: str | None = None,
                        meanings: dict[str, str] | None = None) -> dict[str, Any]:
     """Show, or update, a company's sheet numbering profile: the number formats seen and what each range holds
-    (for example A-5xx). It fills in when acad_sheet_index is given this profile name. meanings records what a range
+    (for example A-5xx). It fills in when acad_sheetset_list is given this profile name. meanings records what a range
     means, like {"A-5xx": "details"}. Profiles live on this PC, not in the repository."""
     try:
         prof = sheet_profiles.load(name)
@@ -479,33 +576,11 @@ def acad_sheet_profile(name: str, company: str | None = None,
     return {**sheet_profiles.summary(prof), "saved_to": saved, "file": str(sheet_profiles.path_for(name))}
 
 
-def _checked_dst(path: str, confirm_outside_root: bool) -> Path:
-    if not isinstance(path, str) or Path(path).suffix.lower() != ".dst":
-        raise policy.PolicyError("bad_request", "That is not a .dst file.")
-    resolved = Path(path).resolve() if not path.startswith("\\\\") else Path(path)
-    if not policy.is_allowed(resolved) and not confirm_outside_root:
-        raise RuntimeError("The sheet set is outside the project folder. Ask the user, then retry with "
-                           "confirm_outside_root=true.")
-    return resolved
-
-
-@tool()
-def acad_sheetset_probe() -> dict[str, Any]:
-    """Check whether AutoCAD's Sheet Set Manager is available through COM on this PC. Changes nothing."""
-    return _call("sheetset_probe")
-
-
-@tool()
-def acad_sheetset_list(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
-    """List the sheets (number, title, name) in a Sheet Set Manager .dst file, read only, through AutoCAD's own
-    Sheet Set Manager. Unverified until run against a real sheet set: try it on a copy. A file outside the project
-    folder needs confirm_outside_root=true; ask the user first."""
-    return _call("sheetset_list", {"path": str(_checked_dst(path, confirm_outside_root))})
-
-
 @tool()
 def acad_dst_inspect(path: str, confirm_outside_root: bool = False) -> dict[str, Any]:
-    """Look at a .dst file's format, size and hash without AutoCAD. Read only; the file is never changed."""
+    """Look at a .dst file's format, size and hash without AutoCAD. Read only; the file is never changed. To read or
+    change the sheets, use the acad_sheetset_* tools: Autodesk says a .dst must only be changed through the Sheet Set
+    Manager."""
     resolved = _checked_dst(path, confirm_outside_root)
     try:
         return dst.inspect(resolved)
@@ -531,7 +606,7 @@ def acad_review_mode(on: bool, confirm_outside_root: bool = False) -> dict[str, 
     """Turn review mode on or off for the active drawing. The drawing must already be saved as a .dwg.
 
     On: saves a branch copy (<name>_BRANCH-review-on-<date-time>.dwg) so nothing is lost, then tracks every delete
-    (moved to a NCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a GAI-NEW-REV-CLOUD
+    (moved to a MCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a GAI-NEW-REV-CLOUD
     layer when the round closes). Off: closes the open round and saves a branch copy; changes stay pending until
     acad_review_accept or acad_review_reject. See docs/REVIEW_MODE.md. Moves and edits are not tracked yet.
     """
