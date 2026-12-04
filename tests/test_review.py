@@ -16,14 +16,14 @@ def started(log, deletes=False, adds=False, existing=()):
 
 def test_layer_names_match_the_design():
     assert review.delete_layer_name(DAY, 1) == "MCP-DELETE-2026-11-28-1"
-    assert review.cloud_layer_name(3) == "GAI-NEW-REV-CLOUD-3"
+    assert review.cloud_layer_name(3) == "MCP-NEW-REV-CLOUD-3"
     assert review.is_review_layer("MCP-DELETE-2026-11-28-1")
-    assert review.is_review_layer("GAI-NEW-REV-CLOUD-12")
+    assert review.is_review_layer("MCP-NEW-REV-CLOUD-12")
     assert not review.is_review_layer("Walls")
 
 
 def test_round_numbers_count_up_and_do_not_reuse_gaps():
-    layers = ["MCP-DELETE-2026-11-27-1", "MCP-DELETE-2026-11-27-4", "GAI-NEW-REV-CLOUD-2"]
+    layers = ["MCP-DELETE-2026-11-27-1", "MCP-DELETE-2026-11-27-4", "MCP-NEW-REV-CLOUD-2"]
     assert review.next_round(layers, review.DELETE_LAYER, 2) == 5
     assert review.next_round(layers, review.CLOUD_LAYER, 1) == 3
     assert review.next_round([], review.CLOUD_LAYER, 1) == 1
@@ -49,8 +49,8 @@ def test_a_round_gets_only_the_layers_it_needs():
     log = review.ChangeLog("Plan.dwg", review_on=True)
     r = started(log, deletes=True)
     assert r.delete_layer == "MCP-DELETE-2026-11-28-1" and r.cloud_layer is None
-    r2 = started(log, adds=True, existing=["GAI-NEW-REV-CLOUD-1"])
-    assert r2.cloud_layer == "GAI-NEW-REV-CLOUD-2" and r2.delete_layer is None
+    r2 = started(log, adds=True, existing=["MCP-NEW-REV-CLOUD-1"])
+    assert r2.cloud_layer == "MCP-NEW-REV-CLOUD-2" and r2.delete_layer is None
 
 
 def test_each_new_round_freezes_the_older_open_ones():

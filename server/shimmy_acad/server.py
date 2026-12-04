@@ -606,7 +606,7 @@ def acad_review_mode(on: bool, confirm_outside_root: bool = False) -> dict[str, 
     """Turn review mode on or off for the active drawing. The drawing must already be saved as a .dwg.
 
     On: saves a branch copy (<name>_BRANCH-review-on-<date-time>.dwg) so nothing is lost, then tracks every delete
-    (moved to a MCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a GAI-NEW-REV-CLOUD
+    (moved to a MCP-DELETE layer instead of erased) and every add (marked with a rev cloud on a MCP-NEW-REV-CLOUD
     layer when the round closes). Off: closes the open round and saves a branch copy; changes stay pending until
     acad_review_accept or acad_review_reject. See docs/REVIEW_MODE.md. Moves and edits are not tracked yet.
     """

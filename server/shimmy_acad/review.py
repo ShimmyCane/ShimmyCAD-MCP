@@ -16,12 +16,12 @@ from typing import Any
 
 SCHEMA = 1
 
-# Layer names. The delete prefix was confirmed as MCP on 2026-12-03. The cloud prefix GAI is as in the design notes.
+# Layer names. The delete prefix was confirmed as MCP on 2026-12-03. The cloud prefix is MCP-NEW-REV-CLOUD, confirmed 2026-12-04.
 # Change a prefix here (and in the tests) before any drawing uses review mode.
 DELETE_PREFIX = "MCP-DELETE"
-CLOUD_PREFIX = "GAI-NEW-REV-CLOUD"
+CLOUD_PREFIX = "MCP-NEW-REV-CLOUD"
 DELETE_LAYER = re.compile(r"^MCP-DELETE-(\d{4}-\d{2}-\d{2})-(\d+)$")
-CLOUD_LAYER = re.compile(r"^GAI-NEW-REV-CLOUD-(\d+)$")
+CLOUD_LAYER = re.compile(r"^MCP-NEW-REV-CLOUD-(\d+)$")
 
 OPEN = "open"
 ACCEPTED = "accepted"
@@ -34,7 +34,7 @@ def delete_layer_name(day: dt.date, round_no: int) -> str:
 
 
 def cloud_layer_name(round_no: int) -> str:
-    """GAI-NEW-REV-CLOUD-1: the round number only."""
+    """MCP-NEW-REV-CLOUD-1: the round number only."""
     return f"{CLOUD_PREFIX}-{round_no}"
 
 

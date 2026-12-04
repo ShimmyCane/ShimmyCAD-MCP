@@ -43,7 +43,7 @@ def test_add_gets_one_cloud_and_reject_removes_all(tmp_path):
     assert len(clouds) == 1
     s.reject(None)
     assert len(sim.entities) == before
-    assert not any(n.startswith("GAI-NEW") for n in sim.layers)
+    assert not any(n.startswith("MCP-NEW") for n in sim.layers)
 
 
 def test_accept_keeps_work_removes_cloud(tmp_path):

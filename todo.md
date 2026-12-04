@@ -17,7 +17,6 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Table editing tools: cell text and notes, colours, rows (see Table editing)
 
 ## Review mode and update check (planned 2026-11-28, not released)
-- Review mode: confirm the cloud layer prefix (`GAI-NEW-REV-CLOUD`, or `AI`/`MCP`). Delete prefix is `MCP-DELETE`. See `docs/REVIEW_MODE.md`.
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
 - Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject). Track moves and edits.
 - Review mode REMINDER: moves, edits and erases inside other tools (fillet, trim, redefine) are NOT tracked yet. Build it.
