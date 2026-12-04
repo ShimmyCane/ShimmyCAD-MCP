@@ -24,7 +24,6 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Sheet sets TEST on a copy (steps in `docs/SHEET_SETS.md`): probe, list, dst inspect, table styles, table, renumber, add sheet.
 - Sheet sets: if add-sheet makes no .dwg, build the fallback (new drawing from template, then ImportSheet).
 - Sheet sets: remove sheet, subsets, reorder, sheet views, custom properties, publish.
-- Sheet sets: confirm what 'XF title block' means; today it is a title block xref or the template's own.
 - Sheet profiles: let a company profile drive layout parsing once real profiles exist. Template is `profiles/default.json`.
 - MCP Guide: show review mode and sheet sets in the guide drawing once both are live-tested.
 - MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.

@@ -59,7 +59,7 @@ So the plug-in never edits the file. Facts taken from the Autodesk reference (ch
 
 ## Title blocks
 
-"XF title block" was taken to mean a title block drawing attached as an xref. If you meant something else, say so.
+The title block is a drawing attached to each new sheet as an xref (confirmed 2026-12-04). The template-layout route stays as an option.
 
 - **From the template:** a template layout (`template_file` + `template_layout`) that already holds the title block. Every
   new sheet starts with it. This is how Sheet Set Manager is normally used.
