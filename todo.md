@@ -14,7 +14,7 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Test quick_start.bat on a clean PC, and a reload script while AutoCAD is open
 - ACAD plugin (scope still to be described)
 - Revision control (scope still to be described)
-- Table editing tools: cell text and notes, colours, rows (see Table editing)
+- Live-test the table editing stubs (see Table editing)
 
 ## Review mode and update check (planned 2026-11-28, not released)
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
@@ -36,8 +36,9 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Promote each passing stub: move it to a real tool group and mark it in `docs/TOOLS.md`. Not covered yet: stretch, align, mline, boundary, gradients, 3D extrude, UCS.
 
 ## Table editing (from a note on guide cell 027, 2026-11-25)
-- Add tools to edit tables: cell text and notes, colours, rows, and so on. Today the MCP can only add a table
-  (`acad_add_table`). Needs a scope (columns, merged cells and styles too?), plugin work and a live test.
+- Built 2026-12-05 as untested stubs: read, set cells (text, colours, alignment), insert and delete rows and
+  columns, merge, resize (`acad_table_*`; see `docs/STUBS.md`). Live-test them; still missing: cell borders, cell
+  styles, formulas, linking a table to data, export to CSV.
 
 ## Project folders (built 2026-11-25, not yet live-tested)
 - Passed live through a test MCP client (17 checks). Still to see: Claude Desktop asking for the folder and

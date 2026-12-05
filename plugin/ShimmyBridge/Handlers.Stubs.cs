@@ -39,6 +39,9 @@ namespace ShimmyBridge
             "block_counts", "rename_block", "dynamic_block_properties",
             "set_dynamic_block_property", "list_xrefs", "set_xref_path", "export_dwg_copy", "export_dxf",
             "entity_measure", "measure_distance", "save_view", "restore_view", "list_views",
+            // tables
+            "table_read", "table_set_cells", "table_insert_rows", "table_delete_rows", "table_insert_columns",
+            "table_delete_columns", "table_merge_cells", "table_set_size",
         };
 
         private static bool IsStub(string method) => StubMethods.Contains(method);
@@ -55,6 +58,8 @@ namespace ShimmyBridge
                 r = StubStyle(method, p);
                 if (r != null || StubHandled) { StubHandled = false; return r; }
                 r = StubQuery(method, p);
+                if (r != null || StubHandled) { StubHandled = false; return r; }
+                r = StubTable(method, p);
                 if (r != null || StubHandled) { StubHandled = false; return r; }
                 throw new BridgeException("unknown_method", $"Stub '{method}' is listed but has no handler.");
             }

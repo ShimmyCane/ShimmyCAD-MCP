@@ -998,6 +998,98 @@
                 "revision table"
               ],
               "summary": "Draw a real AutoCAD table at point (top-left)"
+            },
+            {
+              "tool": "acad_table_read",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "read table",
+                "table contents",
+                "what is in this table"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_set_cells",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "edit table cell",
+                "change table text",
+                "colour a table cell",
+                "table note"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_insert_rows",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "add table row",
+                "insert row"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_delete_rows",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "delete table row",
+                "remove row"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_insert_columns",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "add table column",
+                "insert column"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_delete_columns",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "delete table column",
+                "remove column"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_merge_cells",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "merge table cells",
+                "unmerge cells"
+              ],
+              "summary": "UNTESTED"
+            },
+            {
+              "tool": "acad_table_set_size",
+              "autocad_commands": [
+                "TABLE"
+              ],
+              "words": [
+                "table column width",
+                "table row height",
+                "resize table"
+              ],
+              "summary": "UNTESTED"
             }
           ]
         },

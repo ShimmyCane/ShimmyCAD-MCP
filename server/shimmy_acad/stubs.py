@@ -539,3 +539,101 @@ def acad_restore_view(name: str) -> dict[str, Any]:
 def acad_list_views() -> dict[str, Any]:
     """UNTESTED. List saved views."""
     return _call("list_views")
+
+
+# ---------- tables ----------
+
+def _rc(value: int, name: str, high: int = 200) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= high:
+        raise policy.PolicyError("bad_request", f"{name} must be a whole number from 0 to {high} (counting from 0).")
+    return value
+
+
+def _count(value: int, high: int) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= high:
+        raise policy.PolicyError("bad_request", f"count must be a whole number from 1 to {high}.")
+    return value
+
+
+@tool()
+def acad_table_read(handle: str) -> dict[str, Any]:
+    """UNTESTED. Read a table: rows, columns, every cell's text, row heights and column widths. Rows and columns
+    count from 0. Get the handle from acad_add_table or acad_list_entities."""
+    return _call("table_read", {"handle": _h(handle)})
+
+
+@tool()
+def acad_table_set_cells(handle: str, cells: list[dict[str, Any]]) -> dict[str, Any]:
+    """UNTESTED. Change cells in an existing table. Each cell: row, col (from 0) and any of text, text_height,
+    color_index (text colour), background_index, alignment (for example MiddleCenter, TopLeft, BottomRight)."""
+    if not isinstance(cells, list) or not 1 <= len(cells) <= 1000:
+        raise policy.PolicyError("bad_request", "Give 1 to 1000 cells as a list.")
+    clean = []
+    for c in cells:
+        if not isinstance(c, dict):
+            raise policy.PolicyError("bad_request", "Each cell must be an object with row and col.")
+        item: dict[str, Any] = {"row": _rc(c.get("row"), "row"), "col": _rc(c.get("col"), "col", 50)}
+        if c.get("text") is not None:
+            item["text"] = policy.validate_mtext_text(str(c["text"])) if c["text"] != "" else ""  # "" clears the cell
+        if c.get("text_height") is not None:
+            item["text_height"] = _num(c["text_height"], "text_height", 0.001, 1000)
+        for key in ("color_index", "background_index"):
+            if c.get(key) is not None:
+                item[key] = policy.validate_color_index(c[key], allow_zero=True)
+        if c.get("alignment") is not None:
+            align = str(c["alignment"])
+            if not align.isalpha() or len(align) > 20:
+                raise policy.PolicyError("bad_request", "alignment must be a name such as MiddleCenter.")
+            item["alignment"] = align
+        clean.append(item)
+    return _call("table_set_cells", {"handle": _h(handle), "cells": clean})
+
+
+@tool()
+def acad_table_insert_rows(handle: str, row: int, count: int = 1, height: float = 0.3) -> dict[str, Any]:
+    """UNTESTED. Insert count rows before row (counting from 0; row equal to the row count adds at the end)."""
+    return _call("table_insert_rows", {"handle": _h(handle), "row": _rc(row, "row"), "count": _count(count, 50),
+                                       "height": _num(height, "height", 0.01, 1000)})
+
+
+@tool()
+def acad_table_delete_rows(handle: str, row: int, count: int = 1, confirm: bool = False) -> dict[str, Any]:
+    """UNTESTED. Delete count rows from row. The text in them is lost, so it needs confirm=true; ask the user first."""
+    _confirm(confirm, "Deleting rows removes their text.")
+    return _call("table_delete_rows", {"handle": _h(handle), "row": _rc(row, "row"), "count": _count(count, 50)})
+
+
+@tool()
+def acad_table_insert_columns(handle: str, col: int, count: int = 1, width: float = 1.5) -> dict[str, Any]:
+    """UNTESTED. Insert count columns before col (counting from 0)."""
+    return _call("table_insert_columns", {"handle": _h(handle), "col": _rc(col, "col", 50), "count": _count(count, 20),
+                                          "width": _num(width, "width", 0.01, 1000)})
+
+
+@tool()
+def acad_table_delete_columns(handle: str, col: int, count: int = 1, confirm: bool = False) -> dict[str, Any]:
+    """UNTESTED. Delete count columns from col. The text in them is lost, so it needs confirm=true; ask the user first."""
+    _confirm(confirm, "Deleting columns removes their text.")
+    return _call("table_delete_columns", {"handle": _h(handle), "col": _rc(col, "col", 50), "count": _count(count, 20)})
+
+
+@tool()
+def acad_table_merge_cells(handle: str, row1: int, col1: int, row2: int, col2: int, unmerge: bool = False) -> dict[str, Any]:
+    """UNTESTED. Merge the block of cells from (row1, col1) to (row2, col2), or split a merged block with unmerge=true."""
+    return _call("table_merge_cells", {"handle": _h(handle), "row1": _rc(row1, "row1"), "col1": _rc(col1, "col1", 50),
+                                       "row2": _rc(row2, "row2"), "col2": _rc(col2, "col2", 50), "unmerge": bool(unmerge)})
+
+
+@tool()
+def acad_table_set_size(handle: str, col_widths: list[float] | None = None, row_heights: list[float] | None = None) -> dict[str, Any]:
+    """UNTESTED. Set the width of every column and or the height of every row. The list lengths must match the table
+    (use acad_table_read to see its size)."""
+    if col_widths is None and row_heights is None:
+        raise policy.PolicyError("bad_request", "Give col_widths, row_heights or both.")
+    params: dict[str, Any] = {"handle": _h(handle)}
+    for key, values, limit in (("col_widths", col_widths, 50), ("row_heights", row_heights, 200)):
+        if values is not None:
+            if not isinstance(values, list) or not 1 <= len(values) <= limit:
+                raise policy.PolicyError("bad_request", f"{key} must be a list of 1 to {limit} numbers.")
+            params[key] = [_num(v, key, 0.01, 1000) for v in values]
+    return _call("table_set_size", params)

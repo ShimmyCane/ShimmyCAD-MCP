@@ -1,6 +1,6 @@
 # Tool guide
 
-118 tools. A further 64 untested stubs are not loaded by default: see [STUBS.md](STUBS.md). Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
+118 tools. A further 72 untested stubs are not loaded by default: see [STUBS.md](STUBS.md). Last reviewed 2026-11-25 against `server/shimmy_acad/server.py`.
 
 Back to the [README](../README.md). Open work is in [Tool to-dos](#tool-to-dos).
 

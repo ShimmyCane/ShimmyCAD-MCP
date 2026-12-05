@@ -85,6 +85,15 @@ STUBS: tuple[tuple[str, str, str, str, str, str, str, str], ...] = (
     ("acad_save_view", "save_view", "View", "Named Views", "VIEW", "save view; named view; remember this view", "Save the current view under a name", "low"),
     ("acad_restore_view", "restore_view", "View", "Named Views", "VIEW", "restore view; go to saved view; named view", "Restore a saved view", "low"),
     ("acad_list_views", "list_views", "View", "Named Views", "VIEW", "list views; saved views", "List saved views", "low"),
+    # ---- tables ----
+    ("acad_table_read", "table_read", "Annotate", "Table", "TABLE", "read table; table contents; what is in this table", "Read a table's size and every cell's text", "low"),
+    ("acad_table_set_cells", "table_set_cells", "Annotate", "Table", "TABLE", "edit table cell; change table text; colour a table cell; table note", "Set cell text, text height, colours or alignment", "reflection"),
+    ("acad_table_insert_rows", "table_insert_rows", "Annotate", "Table", "TABLE", "add table row; insert row", "Insert rows into a table", "low"),
+    ("acad_table_delete_rows", "table_delete_rows", "Annotate", "Table", "TABLE", "delete table row; remove row", "Delete rows from a table", "destructive"),
+    ("acad_table_insert_columns", "table_insert_columns", "Annotate", "Table", "TABLE", "add table column; insert column", "Insert columns into a table", "low"),
+    ("acad_table_delete_columns", "table_delete_columns", "Annotate", "Table", "TABLE", "delete table column; remove column", "Delete columns from a table", "destructive"),
+    ("acad_table_merge_cells", "table_merge_cells", "Annotate", "Table", "TABLE", "merge table cells; unmerge cells", "Merge or unmerge a block of table cells", "low"),
+    ("acad_table_set_size", "table_set_size", "Annotate", "Table", "TABLE", "table column width; table row height; resize table", "Set every column width and or row height", "low"),
 )
 
 
@@ -157,6 +166,16 @@ CASES: tuple[dict[str, Any], ...] = (
     case("save view", "save_view", {"name": "STUB_VIEW"}),
     case("list views", "list_views"),
     case("restore view", "restore_view", {"name": "STUB_VIEW"}),
+    case("table to edit", "add_table", {"point": [0, 100], "rows": 3, "cols": 3, "values": [["ITEM", "QTY", "NOTE"], ["A", "1", ""], ["B", "2", ""]], "layer": "STUB_TEST"}, save={"tbl": "handle"}),
+    case("read table", "table_read", {"handle": "$tbl"}),
+    case("set table cells", "table_set_cells", {"handle": "$tbl", "cells": [{"row": 1, "col": 2, "text": "see note 1", "color_index": 1, "background_index": 2, "alignment": "MiddleCenter"}]}),
+    case("insert table rows", "table_insert_rows", {"handle": "$tbl", "row": 3, "count": 2, "height": 0.3}),
+    case("insert table column", "table_insert_columns", {"handle": "$tbl", "col": 3, "count": 1, "width": 1.0}),
+    case("merge table cells", "table_merge_cells", {"handle": "$tbl", "row1": 3, "col1": 0, "row2": 3, "col2": 1}),
+    case("unmerge table cells", "table_merge_cells", {"handle": "$tbl", "row1": 3, "col1": 0, "row2": 3, "col2": 1, "unmerge": True}),
+    case("resize table", "table_set_size", {"handle": "$tbl", "col_widths": [1.5, 0.8, 2.0, 1.0]}),
+    case("delete table rows", "table_delete_rows", {"handle": "$tbl", "row": 3, "count": 2}),
+    case("delete table column", "table_delete_columns", {"handle": "$tbl", "col": 3, "count": 1}),
     case("delete scratch layer (in use: must refuse)", "delete_layer", {"name": "STUB_TEST"}, expect_error="in_use"),
     # Needs a drawing with the named things; run by hand (see docs/STUBS.md):
     case("rename block", "rename_block", {"name": "YOUR_BLOCK", "new_name": "YOUR_BLOCK2"}, skip=True, note="needs a block in the drawing"),

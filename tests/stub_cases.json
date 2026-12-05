@@ -688,6 +688,137 @@
     }
   },
   {
+    "name": "table to edit",
+    "method": "add_table",
+    "params": {
+      "point": [
+        0,
+        100
+      ],
+      "rows": 3,
+      "cols": 3,
+      "values": [
+        [
+          "ITEM",
+          "QTY",
+          "NOTE"
+        ],
+        [
+          "A",
+          "1",
+          ""
+        ],
+        [
+          "B",
+          "2",
+          ""
+        ]
+      ],
+      "layer": "STUB_TEST"
+    },
+    "save": {
+      "tbl": "handle"
+    }
+  },
+  {
+    "name": "read table",
+    "method": "table_read",
+    "params": {
+      "handle": "$tbl"
+    }
+  },
+  {
+    "name": "set table cells",
+    "method": "table_set_cells",
+    "params": {
+      "handle": "$tbl",
+      "cells": [
+        {
+          "row": 1,
+          "col": 2,
+          "text": "see note 1",
+          "color_index": 1,
+          "background_index": 2,
+          "alignment": "MiddleCenter"
+        }
+      ]
+    }
+  },
+  {
+    "name": "insert table rows",
+    "method": "table_insert_rows",
+    "params": {
+      "handle": "$tbl",
+      "row": 3,
+      "count": 2,
+      "height": 0.3
+    }
+  },
+  {
+    "name": "insert table column",
+    "method": "table_insert_columns",
+    "params": {
+      "handle": "$tbl",
+      "col": 3,
+      "count": 1,
+      "width": 1.0
+    }
+  },
+  {
+    "name": "merge table cells",
+    "method": "table_merge_cells",
+    "params": {
+      "handle": "$tbl",
+      "row1": 3,
+      "col1": 0,
+      "row2": 3,
+      "col2": 1
+    }
+  },
+  {
+    "name": "unmerge table cells",
+    "method": "table_merge_cells",
+    "params": {
+      "handle": "$tbl",
+      "row1": 3,
+      "col1": 0,
+      "row2": 3,
+      "col2": 1,
+      "unmerge": true
+    }
+  },
+  {
+    "name": "resize table",
+    "method": "table_set_size",
+    "params": {
+      "handle": "$tbl",
+      "col_widths": [
+        1.5,
+        0.8,
+        2.0,
+        1.0
+      ]
+    }
+  },
+  {
+    "name": "delete table rows",
+    "method": "table_delete_rows",
+    "params": {
+      "handle": "$tbl",
+      "row": 3,
+      "count": 2
+    }
+  },
+  {
+    "name": "delete table column",
+    "method": "table_delete_columns",
+    "params": {
+      "handle": "$tbl",
+      "col": 3,
+      "count": 1
+    }
+  },
+  {
     "name": "delete scratch layer (in use: must refuse)",
     "method": "delete_layer",
     "params": {
