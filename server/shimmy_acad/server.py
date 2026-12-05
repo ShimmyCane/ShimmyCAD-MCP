@@ -590,8 +590,9 @@ def acad_dst_inspect(path: str, confirm_outside_root: bool = False) -> dict[str,
 
 # ---------- Review mode ----------
 
-NOT_TRACKED = ("Only adds and deletes are tracked. Moves, edits and erases done inside other tools (fillet, trim, "
-               "block redefine) are NOT tracked yet and will not be restored by reject.")
+NOT_TRACKED = ("Tracked: adds, deletes, copies, moves (move, rotate, scale, mirror), layer changes and attribute text. "
+               "NOT tracked yet, so reject will not restore them: fillet, trim, extend, break, chamfer, text and "
+               "dimension changes, block redefine, and erases done inside other tools.")
 
 
 def _review_session() -> "review_runner.Session":
@@ -1067,7 +1068,10 @@ def acad_transform(
         tracked = review_runner.maybe_track_delete(_call, h)
         if tracked is not None:
             return tracked
-    return _call("transform_entity", params)
+    result = _call("transform_entity", params)
+    if o != "erase" and review_runner.is_tracking():
+        result = {**result, **review_runner.track_transform(_call, params, result)}
+    return result
 
 
 @tool()
@@ -1119,10 +1123,13 @@ def acad_set_attributes(handle: str, values: dict[str, str]) -> dict[str, Any]:
 
     values: {tag: text}. Constant attributes cannot be changed. A tag the block does not have refuses the whole call.
     """
-    return _call("set_attributes", {
-        "handle": policy.validate_handle(handle),
-        "values": policy.validate_attribute_values(values),
-    })
+    h = policy.validate_handle(handle)
+    clean = policy.validate_attribute_values(values)
+    old = review_runner.attributes_before(_call, h) if review_runner.is_tracking() else None
+    result = _call("set_attributes", {"handle": h, "values": clean})
+    if old is not None:
+        result = {**result, **review_runner.track_attributes(_call, h, old, clean)}
+    return result
 
 
 @tool()
@@ -1212,7 +1219,13 @@ def acad_change_layer(handle: str, layer: str) -> dict[str, Any]:
     """Move an existing object to another layer, keeping the object and its handle. The layer must exist.
     Use this instead of erase and re-add.
     """
-    return _call("change_layer", {"handle": policy.validate_handle(handle), "layer": policy.validate_layer_name(layer)})
+    h = policy.validate_handle(handle)
+    name = policy.validate_layer_name(layer)
+    old = review_runner.layer_before(_call, h) if review_runner.is_tracking() else None
+    result = _call("change_layer", {"handle": h, "layer": name})
+    if old is not None:
+        result = {**result, **review_runner.track_layer_change(_call, h, old, name)}
+    return result
 
 
 @tool()

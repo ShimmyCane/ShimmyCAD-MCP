@@ -5,7 +5,8 @@ through a `call(method, params)` function, so a test can pass a simulated drawin
 
 A round is one request from the user. It opens when the model calls acad_review_round (or lazily on the first tracked
 change) and closes when the next round starts, or when review mode is turned off. Closing draws the clouds.
-Moves, copies and edits of existing entities are not tracked in this version: only adds and deletes.
+Tracked: adds, deletes, moves (move, rotate, scale, mirror), copies (as adds), layer changes and attribute edits.
+Not tracked: edits made inside other tools (fillet, trim, text and dimension changes, block redefine).
 """
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ class Session:
     def close_round(self) -> list[str]:
         """Draw the clouds for the open round. Returns the cloud handles. Safe to call twice."""
         round_ = self.log.current_round()
-        if round_ is None or round_.clouds_drawn or not round_.adds():
+        if round_ is None or round_.clouds_drawn or not round_.changes():
             return []
         layer = self.log.ensure_cloud_layer(round_, self.layer_names())
         self.ensure_layer(layer, CLOUD_COLOUR)
@@ -122,11 +123,22 @@ class Session:
         self.save()
         return {"review_round": round_.number}
 
+    def track_change(self, handle: str, op: str, undo: list[dict[str, Any]], detail: str) -> dict[str, Any]:
+        """A move or an edit that has already happened. `undo` is the plug-in calls that put it back."""
+        for call in undo:
+            review.check_undo(call)
+        props = self.call("query_properties", {"handle": handle})
+        round_ = self.current_round()
+        self.log.ensure_cloud_layer(round_, self.layer_names())
+        self.log.record(round_, Item(handle=handle, op=op, layer=str(props.get("layer") or "0"), undo=undo, detail=detail))
+        self.save()
+        return {"review_round": round_.number, "review_tracked": detail}
+
     # ----- clouds -----
     def _draw_clouds(self, round_: Round, layer: str) -> list[str]:
         boxes: list[tuple[float, float, float, float]] = []
         owners: list[Item] = []
-        for item in round_.adds()[:MAX_CLOUD_HANDLES]:
+        for item in round_.changes()[:MAX_CLOUD_HANDLES]:
             try:
                 ext = self.call("entity_extents", {"handle": item.handle})
             except RuntimeError:
@@ -170,6 +182,7 @@ class Session:
             "log": str(self.log_path),
             "open_rounds": [
                 {"round": r.number, "label": r.label, "deletes": len(r.deletes()), "adds": len(r.adds()),
+                 "moves": len(r.moves()), "edits": len(r.edits()),
                  "delete_layer": r.delete_layer, "cloud_layer": r.cloud_layer, "clouds_drawn": r.clouds_drawn}
                 for r in self.log.open_rounds()],
             "closed_rounds": len(self.log.rounds) - len(self.log.open_rounds()),
@@ -239,6 +252,9 @@ def run_steps(call: Call, steps: list[Step]) -> dict[str, Any]:
                                         "why": f"it is on layer {layer}, not {expect}: left alone"})
                         continue
                 call("transform_entity", {"handle": step.params["handle"], "op": "erase"})
+            elif step.op == "undo":
+                review.check_undo(step.params)
+                call(step.params["method"], step.params["params"])
             elif step.op == "change_layer":
                 call("change_layer", {"handle": step.params["handle"], "layer": step.params["layer"]})
             elif step.op == "ensure_layer":
@@ -309,3 +325,68 @@ def maybe_track_add(call: Call, tool_name: str, result: dict[str, Any], args: di
         return session.track_add(handle, str(args.get("layer") or result.get("layer") or "0"))
     except Exception as exc:  # tracking must never turn a successful draw into an error
         return {"review_tracking": f"FAILED, this add is not tracked: {exc}"}
+
+
+# ----- moves and edits -----
+
+def _safely(work) -> dict[str, Any]:
+    try:
+        return work() or {}
+    except Exception as exc:  # tracking must never turn a successful edit into an error
+        return {"review_tracking": f"FAILED, this change is not tracked: {exc}"}
+
+
+def layer_before(call: Call, handle: str) -> str | None:
+    """The entity's layer before a change_layer, or None when it will not be tracked."""
+    try:
+        session = tracked_session(call)
+        return str(call("query_properties", {"handle": handle}).get("layer") or "0") if session else None
+    except Exception:
+        return None
+
+
+def attributes_before(call: Call, handle: str) -> dict[str, str] | None:
+    try:
+        if tracked_session(call) is None:
+            return None
+        rows = call("get_attributes", {"handle": handle}).get("attributes", [])
+        return {str(r["tag"]): str(r.get("value", "")) for r in rows if not r.get("constant")}
+    except Exception:
+        return None
+
+
+def track_transform(call: Call, params: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """After acad_transform: a copy is an add; a move, rotate, scale or mirror is a tracked move."""
+    def work() -> dict[str, Any]:
+        session = tracked_session(call)
+        if session is None:
+            return {}
+        if params["op"] == "copy":
+            new = result.get("handle")
+            return session.track_add(new, str(result.get("layer") or "0")) if isinstance(new, str) else {}
+        inverse = review.inverse_transform(params)
+        if inverse is None:
+            return {}
+        return session.track_change(params["handle"], "move", [inverse], f"{params['op']} {params['handle']}")
+    return _safely(work)
+
+
+def track_layer_change(call: Call, handle: str, old_layer: str, new_layer: str) -> dict[str, Any]:
+    def work() -> dict[str, Any]:
+        session = tracked_session(call)
+        if session is None or old_layer == new_layer:
+            return {}
+        undo = {"method": "change_layer", "params": {"handle": handle, "layer": old_layer}}
+        return session.track_change(handle, "edit", [undo], f"layer {old_layer} to {new_layer}")
+    return _safely(work)
+
+
+def track_attributes(call: Call, handle: str, old: dict[str, str], new: dict[str, str]) -> dict[str, Any]:
+    def work() -> dict[str, Any]:
+        session = tracked_session(call)
+        changed = {k: old[k] for k in new if k in old and old[k] != new[k]}
+        if session is None or not changed:
+            return {}
+        undo = {"method": "set_attributes", "params": {"handle": handle, "values": changed}}
+        return session.track_change(handle, "edit", [undo], f"attribute text on {handle}")
+    return _safely(work)

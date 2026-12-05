@@ -53,6 +53,19 @@ class SimDrawing:
         if method == "change_layer":
             self._ent(p["handle"])["layer"] = p["layer"]
             return {}
+        if method == "transform_entity" and p["op"] in ("move", "rotate", "scale", "mirror"):
+            e = self._ent(p["handle"])
+            e["ops"] = e.get("ops", []) + [p["op"]]
+            if p["op"] == "move":
+                for k in ("min", "max"):
+                    e[k] = [e[k][0] + p.get("dx", 0), e[k][1] + p.get("dy", 0)]
+            return {"handle": p["handle"]}
+        if method == "get_attributes":
+            return {"attributes": [{"tag": t, "value": v, "constant": False}
+                                   for t, v in self._ent(p["handle"]).get("attrs", {}).items()]}
+        if method == "set_attributes":
+            self._ent(p["handle"]).setdefault("attrs", {}).update(p["values"])
+            return {}
         if method == "transform_entity" and p["op"] == "erase":
             self._ent(p["handle"])
             del self.entities[p["handle"]]

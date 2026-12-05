@@ -1,6 +1,6 @@
 # Review mode (design, not built yet)
 
-Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Not tracked yet: moves and edits, and erases inside other tools (fillet, trim and so on). The plug-in's `delete_layer` is an untested stub (`docs/STUBS.md`), so until it is tested: accept still erases the entities, then asks you to delete the empty layers by hand (the reply lists them in `ask_user`). Back to the [tool guide](TOOLS.md).
+Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Moves, copies, layer changes and attribute edits are tracked as of 2026-12-05 (also offline only: `tests/test_review_moves.py`). Not tracked yet: edits made inside other tools (fillet, trim, text and dimension changes). The plug-in's `delete_layer` is an untested stub (`docs/STUBS.md`), so until it is tested: accept still erases the entities, then asks you to delete the empty layers by hand (the reply lists them in `ask_user`). Back to the [tool guide](TOOLS.md).
 
 ## What it does
 
@@ -20,7 +20,7 @@ A toggle that makes the AI's work visible in the drawing, and lets a drafter acc
 - New work is marked with a rev cloud on `MCP-NEW-REV-CLOUD-<n>`. `n` counts up through the drawing.
 - A new tracked command freezes the older open rounds' layers, so the newest change is the one on screen.
 - Accept erases the deleted entities, removes the rev clouds, and deletes the review layers.
-- Reject moves deleted entities back to the layer they came from, erases added entities, and removes the clouds and layers.
+- Reject moves deleted entities back to the layer they came from, erases added entities, undoes moves and edits, and removes the clouds and layers.
 
 **Names.** Deletes use `MCP-DELETE` (confirmed 2026-12-03). Clouds use `MCP-NEW-REV-CLOUD` as in the design notes. Both are constants in `review.py`.
 
@@ -34,11 +34,26 @@ A delete does not erase. The entity moves to the round's delete layer, keeping i
 
 **Blocks and erases in the plugin.** The plugin calls `Erase()` in several places: the transform tool, block creation with erase originals, rev cloud conversion with erase source, block redefinition, and others. Review mode needs one helper that every one of these calls, so that a tracked erase becomes a move. Each erase site must be found by search, not by memory. Blocks and xrefs need a separate test: a block insert is tracked as an add, and its definition is not changed.
 
-## What is not tracked (first version)
+## Moves and edits (2026-12-05)
 
-- Moves, copies, rotations and edits of existing entities. Only adds and deletes are tracked. A move would need the before and after geometry. Say if you want it.
-- Changes in other drawings (xrefs) and in the block definitions themselves.
-- Changes made with `acad_send_command`. Raw commands bypass the tools, and the flag is off by default.
+These are recorded with the call that undoes them, so reject can put them back.
+
+| Change | Tool | Reject does |
+|---|---|---|
+| Move | `acad_transform` op=move | moves it back by the same distance |
+| Rotate | `acad_transform` op=rotate | rotates it back about the same point |
+| Scale | `acad_transform` op=scale | scales by the inverse factor |
+| Mirror | `acad_transform` op=mirror | mirrors again about the same line |
+| Copy | `acad_transform` op=copy | erases the copy (it counts as an add) |
+| Layer change | `acad_change_layer` | puts it back on its old layer |
+| Attribute text | `acad_set_attributes` | puts the old text back (constant attributes are left alone) |
+
+A moved or edited entity gets a rev cloud in its round, like an add. Accept keeps the change and removes the cloud. Undo runs newest first within a round. The change log can only ask for these few calls; anything else found in a hand-edited log is skipped and reported.
+
+## What is not tracked
+
+- Fillet, trim, extend, break, chamfer, text and dimension changes, block redefine, and erases done inside other tools. Reject will not restore these. Turning review mode on says so.
+- A move of an entity that is later erased by another tool: the undo is skipped if the entity is gone.
 
 ## Plugin work (C#, needs AutoCAD to test)
 

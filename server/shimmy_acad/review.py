@@ -70,14 +70,20 @@ class Item:
     was drawn on, and `cloud` is the handle of the rev cloud drawn round it."""
 
     handle: str
-    op: str  # "delete" or "add"
+    op: str  # "delete", "add", "move" (moved, rotated, scaled, mirrored) or "edit" (layer or attribute text changed)
     layer: str
     cloud: str | None = None
+    undo: list[dict[str, Any]] = field(default_factory=list)  # plug-in calls that put a move or edit back
+    detail: str = ""  # what changed, in a few words
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"handle": self.handle, "op": self.op, "layer": self.layer}
         if self.cloud:
             out["cloud"] = self.cloud
+        if self.undo:
+            out["undo"] = self.undo
+        if self.detail:
+            out["detail"] = self.detail
         return out
 
 
@@ -100,6 +106,16 @@ class Round:
     def adds(self) -> list[Item]:
         return [i for i in self.items if i.op == "add"]
 
+    def moves(self) -> list[Item]:
+        return [i for i in self.items if i.op == "move"]
+
+    def edits(self) -> list[Item]:
+        return [i for i in self.items if i.op == "edit"]
+
+    def changes(self) -> list[Item]:
+        """Everything that gets a rev cloud: adds, moves and edits. Deletes do not; they sit on their own layer."""
+        return [i for i in self.items if i.op != "delete"]
+
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {"round": self.number, "created": self.created, "status": self.status,
                                "label": self.label, "clouds_drawn": self.clouds_drawn,
@@ -111,11 +127,44 @@ class Round:
         return out
 
 
+# The plug-in calls an undo step may make. The log is a file on disk, so it is not trusted to name any method.
+UNDO_METHODS = frozenset({"transform_entity", "change_layer", "set_attributes"})
+UNDO_TRANSFORMS = frozenset({"move", "rotate", "scale", "mirror"})
+
+
+def check_undo(call: dict[str, Any]) -> None:
+    """Refuse an undo call that is not one of the few the review log may make."""
+    method = call.get("method")
+    params = call.get("params")
+    if method not in UNDO_METHODS or not isinstance(params, dict):
+        raise RuntimeError(f"The change log asks for '{method}', which review mode never does. Left alone.")
+    if method == "transform_entity" and params.get("op") not in UNDO_TRANSFORMS:
+        raise RuntimeError("The change log asks for a transform that is not an undo. Left alone.")
+
+
+def inverse_transform(params: dict[str, Any]) -> dict[str, Any] | None:
+    """The transform_entity call that undoes `params` (a move, rotate, scale or mirror). None if there is none."""
+    op = params.get("op")
+    if op == "move":
+        inv = {"op": "move", "dx": -float(params.get("dx", 0)), "dy": -float(params.get("dy", 0))}
+        if "dz" in params:
+            inv["dz"] = -float(params["dz"])
+    elif op == "rotate":
+        inv = {"op": "rotate", "base": params["base"], "angle_deg": -float(params["angle_deg"])}
+    elif op == "scale":
+        inv = {"op": "scale", "base": params["base"], "factor": 1.0 / float(params["factor"])}
+    elif op == "mirror":
+        inv = {"op": "mirror", "p1": params["p1"], "p2": params["p2"]}  # mirroring twice puts it back
+    else:
+        return None
+    return {"method": "transform_entity", "params": {"handle": params["handle"], **inv}}
+
+
 @dataclass
 class Step:
     """One plugin operation. `optional` steps are skipped, and reported, when the entity is no longer there."""
 
-    op: str  # erase, change_layer, ensure_layer, delete_layer, freeze_layer, thaw_layer, set_current_layer
+    op: str  # erase, change_layer, ensure_layer, delete_layer, freeze_layer, thaw_layer, set_current_layer, undo
     params: dict[str, Any]
     optional: bool = False
 
@@ -140,7 +189,8 @@ class ChangeLog:
             Round(number=r["round"], created=r["created"], status=r["status"],
                   label=r.get("label", ""), clouds_drawn=bool(r.get("clouds_drawn")),
                   delete_layer=r.get("delete_layer"), cloud_layer=r.get("cloud_layer"),
-                  items=[Item(handle=i["handle"], op=i["op"], layer=i["layer"], cloud=i.get("cloud"))
+                  items=[Item(handle=i["handle"], op=i["op"], layer=i["layer"], cloud=i.get("cloud"),
+                              undo=list(i.get("undo", [])), detail=i.get("detail", ""))
                          for i in r["items"]])
             for r in data.get("rounds", [])
         ]
@@ -203,7 +253,7 @@ class ChangeLog:
             raise RuntimeError(f"Round {round_.number} is {round_.status}; it cannot take changes.")
         if item.op == "delete" and not round_.delete_layer:
             raise RuntimeError("This round has no delete layer.")
-        if item.op == "add" and not round_.cloud_layer:
+        if item.op != "delete" and not round_.cloud_layer:
             raise RuntimeError("This round has no cloud layer.")
         round_.items.append(item)
 
@@ -221,7 +271,7 @@ class ChangeLog:
 
 def plan_accept(log: ChangeLog, round_numbers: list[int] | None = None) -> list[Step]:
     """Accept open rounds (all by default). Deleted entities are erased; rev clouds are removed; the layers go.
-    Accepting an add only removes its cloud, because the work stays."""
+    Accepting an add, move or edit only removes its cloud, because the work stays."""
     rounds = log.open_rounds() if round_numbers is None else [log.find(n) for n in round_numbers]
     steps: list[Step] = []
     for r in rounds:
@@ -231,7 +281,7 @@ def plan_accept(log: ChangeLog, round_numbers: list[int] | None = None) -> list[
             steps.append(Step("erase", {"handle": item.handle, "expect_layer": r.delete_layer}, optional=True))
         if r.delete_layer:
             steps.append(Step("delete_layer", {"name": r.delete_layer}, optional=True))
-        for cloud in dict.fromkeys(i.cloud for i in r.adds() if i.cloud):  # each cloud once, in order
+        for cloud in dict.fromkeys(i.cloud for i in r.changes() if i.cloud):  # each cloud once, in order
             steps.append(Step("erase", {"handle": cloud}, optional=True))
         if r.cloud_layer:
             steps.append(Step("delete_layer", {"name": r.cloud_layer}, optional=True))
@@ -240,7 +290,7 @@ def plan_accept(log: ChangeLog, round_numbers: list[int] | None = None) -> list[
 
 def plan_reject(log: ChangeLog, round_numbers: list[int] | None = None) -> list[Step]:
     """Undo rounds, newest first. The rounds must be the newest open ones: an older round cannot be undone while a
-    newer one changed the same entities. Deletes go back to their layer; adds are erased."""
+    newer one changed the same entities. Deletes go back to their layer; adds are erased; moves and edits are undone."""
     open_rounds = log.open_rounds()
     if round_numbers is None:
         rounds = list(reversed(open_rounds))
@@ -257,12 +307,16 @@ def plan_reject(log: ChangeLog, round_numbers: list[int] | None = None) -> list[
     for r in rounds:
         if r.status != OPEN:
             raise RuntimeError(f"Round {r.number} is {r.status}.")
-        for item in reversed(r.deletes()):
-            steps.append(Step("ensure_layer", {"name": item.layer}))
-            steps.append(Step("change_layer", {"handle": item.handle, "layer": item.layer}, optional=True))
-        for item in r.adds():
-            steps.append(Step("erase", {"handle": item.handle}, optional=True))
-        for cloud in dict.fromkeys(i.cloud for i in r.adds() if i.cloud):
+        for item in reversed(r.items):  # newest first, so each change is undone on top of the state it left
+            if item.op == "delete":
+                steps.append(Step("ensure_layer", {"name": item.layer}))
+                steps.append(Step("change_layer", {"handle": item.handle, "layer": item.layer}, optional=True))
+            elif item.op == "add":
+                steps.append(Step("erase", {"handle": item.handle}, optional=True))
+            else:  # move or edit: run its recorded undo calls, last first
+                for call in reversed(item.undo):
+                    steps.append(Step("undo", {"handle": item.handle, **call}, optional=True))
+        for cloud in dict.fromkeys(i.cloud for i in r.changes() if i.cloud):
             steps.append(Step("erase", {"handle": cloud}, optional=True))
         if r.cloud_layer:
             steps.append(Step("delete_layer", {"name": r.cloud_layer}, optional=True))
