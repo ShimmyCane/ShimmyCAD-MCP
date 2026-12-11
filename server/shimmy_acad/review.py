@@ -128,7 +128,7 @@ class Round:
 
 
 # The plug-in calls an undo step may make. The log is a file on disk, so it is not trusted to name any method.
-UNDO_METHODS = frozenset({"transform_entity", "change_layer", "set_attributes"})
+UNDO_METHODS = frozenset({"transform_entity", "change_layer", "set_attributes", "restore_text"})
 UNDO_TRANSFORMS = frozenset({"move", "rotate", "scale", "mirror"})
 
 

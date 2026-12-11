@@ -1,6 +1,6 @@
 # Review mode (design, not built yet)
 
-Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Moves, copies, layer changes and attribute edits are tracked as of 2026-12-05 (also offline only: `tests/test_review_moves.py`). Not tracked yet: edits made inside other tools (fillet, trim, text and dimension changes). The plug-in's `delete_layer` is an untested stub (`docs/STUBS.md`), so until it is tested: accept still erases the entities, then asks you to delete the empty layers by hand (the reply lists them in `ask_user`). Back to the [tool guide](TOOLS.md).
+Status: the Python side is built and tested against a simulated drawing: rules (`review.py`), executor (`review_runner.py`), five tools (`acad_review_mode`, `acad_review_round`, `acad_review_status`, `acad_review_accept`, `acad_review_reject`) and tests (`tests/test_review.py`, `tests/test_review_runner.py`, `tests/sim_drawing.py`). Nothing has run in AutoCAD. Moves, copies, layer changes and attribute edits are tracked as of 2026-12-05 (also offline only: `tests/test_review_moves.py`). Not tracked yet: edits made inside other tools (fillet, trim, dimension text). The plug-in's `delete_layer` is an untested stub (`docs/STUBS.md`), so until it is tested: accept still erases the entities, then asks you to delete the empty layers by hand (the reply lists them in `ask_user`). Back to the [tool guide](TOOLS.md).
 
 ## What it does
 
@@ -47,12 +47,13 @@ These are recorded with the call that undoes them, so reject can put them back.
 | Copy | `acad_transform` op=copy | erases the copy (it counts as an add) |
 | Layer change | `acad_change_layer` | puts it back on its old layer |
 | Attribute text | `acad_set_attributes` | puts the old text back (constant attributes are left alone) |
+| Find and replace text | `acad_change_text` | puts each item's old text back (first 200 items; the reply says if more changed) |
 
 A moved or edited entity gets a rev cloud in its round, like an add. Accept keeps the change and removes the cloud. Undo runs newest first within a round. The change log can only ask for these few calls; anything else found in a hand-edited log is skipped and reported.
 
 ## What is not tracked
 
-- Fillet, trim, extend, break, chamfer, text and dimension changes, block redefine, and erases done inside other tools. Reject will not restore these. Turning review mode on says so.
+- Fillet, trim, extend, break, chamfer, dimension text changes, block redefine, and erases done inside other tools. Reject will not restore these. Turning review mode on says so.
 - A move of an entity that is later erased by another tool: the undo is skipped if the entity is gone.
 
 ## Plugin work (C#, needs AutoCAD to test)

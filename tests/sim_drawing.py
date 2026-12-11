@@ -60,6 +60,15 @@ class SimDrawing:
                 for k in ("min", "max"):
                     e[k] = [e[k][0] + p.get("dx", 0), e[k][1] + p.get("dy", 0)]
             return {"handle": p["handle"]}
+        if method == "change_text":
+            hits = [h for h, e in self.entities.items() if p["find"] in e.get("text", "")]
+            items = [{"handle": h, "before": self.entities[h]["text"]} for h in hits]
+            for h in hits:
+                self.entities[h]["text"] = self.entities[h]["text"].replace(p["find"], p["replace"])
+            return {"changed": len(hits), "layouts": {"Model": len(hits)}, "items": items}
+        if method == "restore_text":
+            self._ent(p["handle"])["text"] = p["text"]
+            return {}
         if method == "get_attributes":
             return {"attributes": [{"tag": t, "value": v, "constant": False}
                                    for t, v in self._ent(p["handle"]).get("attrs", {}).items()]}

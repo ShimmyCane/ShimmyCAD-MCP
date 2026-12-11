@@ -121,6 +121,7 @@ namespace ShimmyBridge
                 case "diagnose": return "Diagnostics";
                 case "transform_entity":
                 case "change_text": return "Edit";
+                case "restore_text": return "Edit";
                 case "insert_block":
                 case "list_blocks":
                 case "get_attributes":
@@ -290,6 +291,7 @@ namespace ShimmyBridge
                 case "sheetset_add_sheet": return SheetSetAddSheet(p);
                 case "sheetset_renumber": return SheetSetRenumber(p);
                 case "change_text": return ChangeText(p);
+                case "restore_text": return RestoreText(p);
                 default:
                     if (IsStub(method)) return StubDispatch(method, p);
                     throw new BridgeException("unknown_method", $"Unknown method '{method}'.");

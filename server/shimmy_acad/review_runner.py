@@ -390,3 +390,25 @@ def track_attributes(call: Call, handle: str, old: dict[str, str], new: dict[str
         undo = {"method": "set_attributes", "params": {"handle": handle, "values": changed}}
         return session.track_change(handle, "edit", [undo], f"attribute text on {handle}")
     return _safely(work)
+
+
+MAX_TEXT_TRACKED = 200
+
+
+def track_text_changes(call: Call, result: dict[str, Any]) -> dict[str, Any]:
+    """After acad_change_text: each text item that changed becomes a tracked edit that can be put back."""
+    def work() -> dict[str, Any]:
+        session = tracked_session(call)
+        items = result.get("items")
+        if session is None or not isinstance(items, list) or not items:
+            return {}
+        done = 0
+        for row in items[:MAX_TEXT_TRACKED]:
+            undo = {"method": "restore_text", "params": {"handle": row["handle"], "text": row["before"]}}
+            session.track_change(row["handle"], "edit", [undo], f"text on {row['handle']}")
+            done += 1
+        note = {"review_tracked": f"{done} text item(s)"}
+        if len(items) > done:
+            note["review_tracking"] = f"{len(items) - done} more text items changed but are NOT tracked (limit {MAX_TEXT_TRACKED})."
+        return note
+    return _safely(work)

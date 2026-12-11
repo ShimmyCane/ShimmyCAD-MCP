@@ -156,3 +156,22 @@ def test_nothing_is_tracked_when_review_mode_is_off(live):
     h = sim.add("A-WALL", (0, 0), (2, 2))
     out = server.acad_transform(h, "move", dx=4, dy=0)
     assert "review_round" not in out and not s.log.rounds
+
+
+def test_find_and_replace_text_is_tracked_and_undone(live):
+    server, sim, s = live
+    a = sim.add("A-ANNO", (0, 0), (2, 1)); sim.entities[a]["text"] = "SEE SHEET A-1"
+    b = sim.add("A-ANNO", (4, 0), (6, 1)); sim.entities[b]["text"] = "SEE SHEET A-1 AND A-2"
+    out = server.acad_change_text("A-1", "A-9")
+    assert sim.entities[a]["text"] == "SEE SHEET A-9" and out["review_tracked"] == "2 text item(s)"
+    s.reject(None)
+    assert sim.entities[a]["text"] == "SEE SHEET A-1" and sim.entities[b]["text"] == "SEE SHEET A-1 AND A-2"
+
+
+def test_text_changes_over_the_limit_are_reported_not_tracked(live, monkeypatch):
+    server, sim, s = live
+    monkeypatch.setattr(rr, "MAX_TEXT_TRACKED", 1)
+    for i in range(3):
+        sim.entities[sim.add("A-ANNO", (i, 0), (i + 1, 1))]["text"] = "X"
+    out = server.acad_change_text("X", "Y")
+    assert out["review_tracked"] == "1 text item(s)" and "NOT tracked" in out["review_tracking"]

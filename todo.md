@@ -19,7 +19,7 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 ## Review mode and update check (planned 2026-11-28, not released)
 - Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
 - Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject, and the new move/layer/attribute undo).
-- Review mode REMINDER: fillet, trim, extend, break, chamfer, text and dimension changes, and block redefine are NOT tracked yet. Needs a before-snapshot for each.
+- Review mode REMINDER: fillet, trim, extend, break, chamfer, dimension text and block redefine are NOT tracked yet. Needs a before-snapshot for each.
 - Review mode: `delete_layer` now exists as an untested stub (see STUBS). Test it, then accept can drop its review layers itself.
 - Sheet sets TEST on a copy (steps in `docs/SHEET_SETS.md`): probe, list, dst inspect, table styles, table, renumber, add sheet.
 - Sheet sets: if add-sheet makes no .dwg, build the fallback (new drawing from template, then ImportSheet).

@@ -590,9 +590,10 @@ def acad_dst_inspect(path: str, confirm_outside_root: bool = False) -> dict[str,
 
 # ---------- Review mode ----------
 
-NOT_TRACKED = ("Tracked: adds, deletes, copies, moves (move, rotate, scale, mirror), layer changes and attribute text. "
-               "NOT tracked yet, so reject will not restore them: fillet, trim, extend, break, chamfer, text and "
-               "dimension changes, block redefine, and erases done inside other tools.")
+NOT_TRACKED = ("Tracked: adds, deletes, copies, moves (move, rotate, scale, mirror), layer changes, attribute text and "
+               "find-and-replace text. "
+               "NOT tracked yet, so reject will not restore them: fillet, trim, extend, break, chamfer, dimension "
+               "text, block redefine, and erases done inside other tools.")
 
 
 def _review_session() -> "review_runner.Session":
@@ -1866,7 +1867,10 @@ def acad_change_text(find: str, replace: str = "", layout: str | None = None,
     params: dict[str, Any] = {"find": find_text, "replace": replace_text, "match_case": bool(match_case)}
     if layout is not None:
         params["layout"] = policy.validate_layout_name(layout)
-    return _call("change_text", params)
+    result = _call("change_text", params)
+    if review_runner.is_tracking():
+        result = {**result, **review_runner.track_text_changes(_call, result)}
+    return result
 
 
 @tool()
