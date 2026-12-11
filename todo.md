@@ -119,3 +119,8 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 ## Web page
 - Publish with GitHub Pages (Settings > Pages > main branch, root), then check links and the PDF viewer.
 - The plotted cyan text is faint on white. Plot the guide with darker colours for easier reading.
+
+## Workflows (scope in docs/WORKFLOWS.md)
+- Sheet sets: read-only probe first (`acad_list_sheet_set`), then add and remove. Needs the 2026 SSO interop check on the PC.
+- Title blocks: insert a library title block and fill its attributes (`acad_insert_title_block`). Needs the owner's template DWG (kept local).
+- Smart blocks: pick the meaning (attribute rules, auto-numbering) with the owner. Needs a live attribute test first.
