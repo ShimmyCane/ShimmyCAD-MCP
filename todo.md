@@ -14,11 +14,37 @@ The guide builder (`tools/make_guide_dwg_v3.py`, function `high_priority_lines`)
 - Test quick_start.bat on a clean PC, and a reload script while AutoCAD is open
 - ACAD plugin (scope still to be described)
 - Revision control (scope still to be described)
-- Table editing tools: cell text and notes, colours, rows (see Table editing)
+- Live-test the table editing stubs (see Table editing)
+
+## Review mode and update check (planned 2026-11-28, not released)
+- Review mode plugin work (needs AutoCAD): one erase helper at every `Erase()` call site, delete and freeze layer operations, a rev cloud around a rectangle.
+- Review mode: live-test the five tools on a scratch drawing (branch save-as and back, clouds, accept, reject, and the new move/layer/attribute undo).
+- Review mode: track fillet, trim, extend, break, chamfer, dimension text overrides and block redefine (each needs a before-snapshot and an undo call).
+- Review mode REMINDER: fillet, trim, extend, break, chamfer, dimension text and block redefine are NOT tracked yet. Needs a before-snapshot for each.
+- Review mode: `delete_layer` now exists as an untested stub (see STUBS). Test it, then accept can drop its review layers itself.
+- Sheet sets TEST on a copy (steps in `docs/SHEET_SETS.md`): probe, list, dst inspect, table styles, table, renumber, add sheet.
+- Sheet sets: if add-sheet makes no .dwg, build the fallback (new drawing from template, then ImportSheet).
+- Sheet sets: remove sheet, subsets, reorder, sheet views, custom properties, publish.
+- Sheet profiles: let a company profile drive layout parsing once real profiles exist. Template is `profiles/default.json`.
+- MCP Guide: show review mode and sheet sets in the guide drawing once both are live-tested.
+- MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures. Start from `tests/probe_cases.json`.
+- Update check: decide where the release list is hosted and whether it is signed. See `docs/UPDATES.md`.
+- Update check: wire `server/shimmy_acad/updates.py` into the server, add the install script, and write the list in `tools/make_release.py`.
+
+## Next, buildable without AutoCAD (listed 2026-12-11)
+- Update check: wire `updates.py` into the server. Needs a decision on where the release list lives and whether it is signed.
+- MCP Diagnostic: a prompt and a tool that run each tool on a scratch drawing and report failures (start from `tests/probe_cases.json`).
+- Sheet sets: remove sheet, subsets and reorder.
+
+## Untested stubs (built 2026-12-03, never run)
+- Build the plug-in on Windows. If it fails, try `dotnet build -p:NoStubs=true`, and send me the compiler errors.
+- Run `python tests/probe.py run tests/stub_cases.json` on a scratch drawing. Fix what fails; fill in the skipped cases. See `docs/STUBS.md`.
+- Promote each passing stub: move it to a real tool group and mark it in `docs/TOOLS.md`. Not covered yet: stretch, align, mline, boundary, gradients, 3D extrude, UCS.
 
 ## Table editing (from a note on guide cell 027, 2026-11-25)
-- Add tools to edit tables: cell text and notes, colours, rows, and so on. Today the MCP can only add a table
-  (`acad_add_table`). Needs a scope (columns, merged cells and styles too?), plugin work and a live test.
+- Built 2026-12-05 as untested stubs: read, set cells (text, colours, alignment), insert and delete rows and
+  columns, merge, resize (`acad_table_*`; see `docs/STUBS.md`). Live-test them; still missing: cell borders, cell
+  styles, formulas, linking a table to data, export to CSV.
 
 ## Project folders (built 2026-11-25, not yet live-tested)
 - Passed live through a test MCP client (17 checks). Still to see: Claude Desktop asking for the folder and

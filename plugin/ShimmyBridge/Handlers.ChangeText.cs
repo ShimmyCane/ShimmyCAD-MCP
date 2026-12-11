@@ -13,6 +13,7 @@ namespace ShimmyBridge
     internal static partial class Handlers
     {
         private const int MaxChangeTextLength = 255;
+        private const int MaxChangeTextItems = 500;
 
         private static JsonNode? ChangeText(JsonObject p)
         {
@@ -30,6 +31,7 @@ namespace ShimmyBridge
                 Ctx.At("open layout dictionary");
                 var layouts = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
                 var perLayout = new JsonObject();
+                var items = new JsonArray();  // handle and old text of each change, so review mode can undo it
                 int total = 0;
                 bool found = false;
 
@@ -49,6 +51,7 @@ namespace ShimmyBridge
                         {
                             Ctx.At("replace in TEXT " + text.Handle);
                             var w = (DBText)tr.GetObject(id, OpenMode.ForWrite);
+                            if (items.Count < MaxChangeTextItems) items.Add(new JsonObject { ["handle"] = w.Handle.ToString(), ["before"] = w.TextString });
                             w.TextString = ReplaceAll(w.TextString, find, replace, comparison);
                             changed++;
                         }
@@ -56,6 +59,7 @@ namespace ShimmyBridge
                         {
                             Ctx.At("replace in MTEXT " + mtext.Handle);
                             var w = (MText)tr.GetObject(id, OpenMode.ForWrite);
+                            if (items.Count < MaxChangeTextItems) items.Add(new JsonObject { ["handle"] = w.Handle.ToString(), ["before"] = w.Contents });
                             w.Contents = ReplaceAll(w.Contents, find, replace, comparison);
                             changed++;
                         }
@@ -66,7 +70,24 @@ namespace ShimmyBridge
 
                 if (!found) throw new BridgeException("not_found", $"No layout named '{layoutName}'.");
                 Log.Info("Edit", $"change_text: {total} text item(s) changed");
-                return new JsonObject { ["changed"] = total, ["layouts"] = perLayout };
+                return new JsonObject { ["changed"] = total, ["layouts"] = perLayout, ["items"] = items };
+            });
+        }
+
+        /// <summary>Puts the old text back on one TEXT or MTEXT. Used by review mode to undo a change_text.</summary>
+        private static JsonNode? RestoreText(JsonObject p)
+        {
+            string handle = ReqStr(p, "handle");
+            string text = ReqStr(p, "text");
+            if (text.Length > 5000) throw Bad("'text' is too long.");
+            return WithDb((doc, db, tr) =>
+            {
+                Ctx.At("restore text on " + handle);
+                var obj = tr.GetObject(ResolveHandle(db, handle), OpenMode.ForWrite);
+                if (obj is DBText t) t.TextString = text;
+                else if (obj is MText m) m.Contents = text;
+                else throw Bad($"Handle {handle} is not text or multi-line text.");
+                return new JsonObject { ["handle"] = handle, ["restored"] = true };
             });
         }
 

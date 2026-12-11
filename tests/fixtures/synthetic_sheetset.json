@@ -1,0 +1,112 @@
+{
+  "note": "Synthetic sheet set in the shape the plug-in returns. Invented names; no real project.",
+  "dst": "D:\\Synthetic\\Project\\Synthetic.dst",
+  "new_sheet_location": "D:\\Synthetic\\Project\\Sheets",
+  "template_file": "D:\\Synthetic\\Templates\\Sheet.dwt",
+  "template_layout": "ARCH D",
+  "rows": [
+    {
+      "type": "subset",
+      "name": "General",
+      "description": "",
+      "subset": ""
+    },
+    {
+      "type": "sheet",
+      "number": "G-001",
+      "title": "Cover Sheet",
+      "name": "G-001 Cover Sheet",
+      "description": "",
+      "subset": "General/",
+      "revision": "2",
+      "revision_date": "2026-11-20",
+      "file": "D:\\Synthetic\\Project\\Sheets\\G-001.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    },
+    {
+      "type": "subset",
+      "name": "Architectural",
+      "description": "",
+      "subset": ""
+    },
+    {
+      "type": "sheet",
+      "number": "A-101",
+      "title": "First Floor Plan",
+      "name": "A-101 First Floor Plan",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "D:\\Synthetic\\Project\\Sheets\\A-101.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    },
+    {
+      "type": "sheet",
+      "number": "A-102",
+      "title": "Second Floor Plan",
+      "name": "A-102 Second Floor Plan",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "D:\\Synthetic\\Project\\Sheets\\A-102.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    },
+    {
+      "type": "sheet",
+      "number": "A-501",
+      "title": "Details",
+      "name": "A-501 Details",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "D:\\Synthetic\\Project\\Sheets\\A-501.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    },
+    {
+      "type": "sheet",
+      "number": "A-501",
+      "title": "Details Copy",
+      "name": "A-501 Details Copy",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "D:\\Synthetic\\Project\\Sheets\\A-501b.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    },
+    {
+      "type": "sheet",
+      "number": "S-201",
+      "title": "",
+      "name": "S-201",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "D:\\Synthetic\\Project\\Sheets\\S-201.dwg",
+      "file_exists": false,
+      "layout": "Layout1"
+    },
+    {
+      "type": "sheet",
+      "number": "1-01",
+      "title": "Site Plan",
+      "name": "1-01 Site Plan",
+      "description": "",
+      "subset": "Architectural/",
+      "revision": "",
+      "revision_date": "",
+      "file": "E:\\Elsewhere\\1-01.dwg",
+      "file_exists": true,
+      "layout": "Layout1"
+    }
+  ]
+}

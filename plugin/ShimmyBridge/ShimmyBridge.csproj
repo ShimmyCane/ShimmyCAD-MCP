@@ -43,6 +43,12 @@
     <InformationalVersion>0.2.3 AutoCAD 2026 built $([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss'))</InformationalVersion>
   </PropertyGroup>
 
+  <!-- Untested stub handlers (Handlers.Stubs*.cs). If one fails to compile, build without them:
+       dotnet build -p:NoStubs=true  -->
+  <PropertyGroup Condition="'$(NoStubs)' == 'true'">
+    <DefineConstants>$(DefineConstants);NOSTUBS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- AutoCAD API assemblies come from the local install. They are never copied to the output. -->
     <Reference Include="accoremgd">

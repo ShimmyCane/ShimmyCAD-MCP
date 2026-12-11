@@ -12,7 +12,9 @@ so use a test drawing.
 
     .venv\\Scripts\\python.exe tests\\probe.py run [tests\\probe_cases.json]
         Run a case file. Writes Test\\probe\\probe_<UTC stamp>.json with every request, reply and timing.
-        Each case: {"name", "method", "params", "expect_error": optional code, "skip": optional bool}.
+        Each case: {"name", "method", "params", "expect_error": optional code, "skip": optional bool,
+        "save": optional {"name": "reply key"}}. A saved value is used in later cases as "$name".
+        Add --only TEXT to run just the cases whose name contains TEXT.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ METHODS = [
     "list_blocks", "get_attributes", "set_attributes", "list_file_blocks", "import_block",
     "add_hatch", "add_text",
 ]
+# The untested stub handlers are listed in server/shimmy_acad/stub_specs.py (run: probe.py run tests/stub_cases.json).
 
 
 def _send(client: BridgeClient, method: str, params: dict) -> dict:
@@ -87,14 +90,32 @@ def cmd_run(args) -> int:
     started = datetime.now(timezone.utc)
     rows = []
     passed = failed = skipped = 0
+    saved: dict[str, object] = {}
+
+    def fill(value):
+        """Replace "$name" with a value saved by an earlier case."""
+        if isinstance(value, str) and value.startswith("$") and value[1:] in saved:
+            return saved[value[1:]]
+        if isinstance(value, list):
+            return [fill(v) for v in value]
+        if isinstance(value, dict):
+            return {k: fill(v) for k, v in value.items()}
+        return value
+
     for case in cases:
         name = case["name"]
+        if args.only and args.only.lower() not in name.lower():
+            continue
         if case.get("skip"):
             rows.append({"name": name, "status": "SKIP", "note": case.get("note", "")})
             skipped += 1
             print(f"[SKIP] {name}")
             continue
-        entry = _send(client, case["method"], case.get("params", {}))
+        entry = _send(client, case["method"], fill(case.get("params", {})))
+        if entry["ok"] and isinstance(entry.get("reply"), dict):
+            for var, key in case.get("save", {}).items():
+                if key in entry["reply"]:
+                    saved[var] = entry["reply"][key]
         expect = case.get("expect_error")
         if expect is not None:
             ok = (not entry["ok"]) and entry.get("error", {}).get("code") == expect
@@ -131,6 +152,7 @@ def main() -> int:
     p_call.set_defaults(func=cmd_call)
     p_run = sub.add_parser("run", help="run a case file")
     p_run.add_argument("cases", nargs="?", default=str(DEFAULT_CASES))
+    p_run.add_argument("--only", default="", help="run only cases whose name contains this text")
     p_run.set_defaults(func=cmd_run)
     args = parser.parse_args()
     return args.func(args)

@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import contextvars
 import math
+import ntpath
 import os
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Iterable, Sequence
 
 # Layer names: AutoCAD rejects these characters.
@@ -76,11 +77,31 @@ def allowed_roots() -> list[Path]:
 
 
 def _is_inside(path: Path, root: Path) -> bool:
+    if isinstance(path, PureWindowsPath) and not isinstance(root, PureWindowsPath):
+        return False  # a Windows path is never inside a folder of another system
     try:
         path.relative_to(root)
         return True
-    except ValueError:
+    except (ValueError, TypeError):
         return False
+
+
+def _resolve_text(text: str) -> Path:
+    """The resolved path for the folder test. On Windows, Path.resolve() is exact. Elsewhere (tests on another system),
+    a Windows path is kept as a Windows path: resolving it would place it under the current folder and wrongly allow it."""
+    if os.name != "nt" and (_WINDOWS_DRIVE.match(text) or text.startswith("\\\\")):
+        return PureWindowsPath(ntpath.normpath(text))
+    return Path(text).resolve()
+
+
+_WINDOWS_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
+
+
+def is_absolute_path(text: str) -> bool:
+    """True for a path the user can point at: C:\\..., \\\\server\\share\\..., or a POSIX absolute path. Windows
+    paths count on every platform, because AutoCAD reports them that way, and ntpath and pathlib disagree about them
+    on some Python versions."""
+    return bool(_WINDOWS_DRIVE.match(text) or text.startswith("\\\\") or Path(text).is_absolute())
 
 
 def is_inside(path: Path, root: Path) -> bool:
@@ -107,14 +128,15 @@ def check_dwg_path(
     if "\x00" in raw:
         raise PolicyError("bad_request", "Path has an invalid character.")
 
-    path = Path(raw.strip().strip('"'))
-    if not path.is_absolute():
+    text = raw.strip().strip('"')
+    if not is_absolute_path(text):
         raise PolicyError("bad_request", "Path must be absolute, for example C:\\Drawings\\plan.dwg.")
+    path = Path(text)
     if path.suffix.lower() != ".dwg":
         raise PolicyError("bad_request", "Path must end in .dwg.")
 
-    resolved = path.resolve()
-    if must_exist and not resolved.is_file():
+    resolved = _resolve_text(text)
+    if must_exist and (isinstance(resolved, PureWindowsPath) or not resolved.is_file()):
         raise PolicyError("not_found", f"File not found: {resolved}")
 
     folders = list(roots) if roots is not None else allowed_roots()
@@ -393,12 +415,13 @@ def check_output_path(raw: str, *, suffixes: tuple[str, ...], confirm_outside_ro
         raise PolicyError("bad_request", "Path is empty.")
     if "\x00" in raw:
         raise PolicyError("bad_request", "Path has an invalid character.")
-    path = Path(raw.strip().strip('"'))
-    if not path.is_absolute():
+    text = raw.strip().strip('"')
+    if not is_absolute_path(text):
         raise PolicyError("bad_request", "Path must be absolute, for example C:\\Drawings\\sheet.pdf.")
+    path = Path(text)
     if path.suffix.lower() not in suffixes:
         raise PolicyError("bad_request", f"Path must end in {' or '.join(suffixes)}.")
-    resolved = path.resolve()
+    resolved = _resolve_text(text)
     folders = list(roots) if roots is not None else allowed_roots()
     if not any(_is_inside(resolved, root) for root in folders) and not confirm_outside_root:
         raise PolicyError(

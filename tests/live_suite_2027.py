@@ -222,7 +222,7 @@ def main() -> int:
           expect_value=lambda v: v.get("name") == "Model")
     # Files
     check("save_as outside project folder needs confirm",
-          lambda: server.acad_save_as(r"C:\Users\Public\shimmy_outside_test.dwg"),
+          lambda: server.acad_save_as(r"D:\ShimmyOutsideTest\shimmy_outside_test.dwg"),
           expect_error="outside the allowed folders")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     saved =check("save_as test drawing", lambda: server.acad_save_as(str(SAVE_PATH)),
